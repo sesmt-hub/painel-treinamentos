@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Treinamentos Rede HG</title>
+<style>
+:root{
+  --bg:#eaeef4; --card:#fff; --ink:#132330; --muted:#64748b; --line:#e3e8ef;
+  --blue:#1a6ad4; --blue-dk:#12529f; --blue-soft:#dde9fa; --green:#17a34a;
+  --amber:#d97706; --red:#dc2626;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.mono{font-family:var(--mono)}
+
+/* cabeçalho */
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-top:3px solid var(--blue);margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand img{width:46px;height:46px;object-fit:contain;flex:none}
+.brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.scope{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--muted);line-height:1.8}
+.scope b{color:var(--ink);font-weight:600}
+
+/* filtros */
+.filters{padding:14px 18px 16px;margin-bottom:14px}
+.flab{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  font-weight:600;margin:0 0 8px}
+.pills{display:flex;flex-wrap:wrap;gap:7px}
+.pill{font:inherit;font-size:12.5px;padding:7px 14px;border-radius:7px;border:1px solid var(--line);
+  background:#f7f9fc;color:#41526a;cursor:pointer;transition:.12s}
+.pill:hover{border-color:#b9cbe4;color:var(--blue-dk)}
+.pill.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.selrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px;max-width:720px}
+select{width:100%;font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:7px;background:#fff;color:var(--ink)}
+select:focus,.pill:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+/* abas */
+.tabs{display:flex;gap:4px;padding:0 10px;margin-bottom:14px;overflow-x:auto}
+.tab{font:inherit;font-size:13.5px;padding:12px 14px;border:0;background:transparent;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--blue);font-weight:600;border-bottom-color:var(--blue)}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px 16px}
+.kpi .t{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi .v{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:8px 0 4px}
+.kpi .s{font-size:11.5px;color:var(--muted)}
+.meter{height:6px;border-radius:4px;background:#e9eef5;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);border-radius:4px;transition:width .6s ease}
+
+/* painéis de barras */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.panel{padding:16px 18px 10px}
+.panel h2{margin:0;font-size:14.5px;font-weight:700}
+.panel .sub{margin:3px 0 14px;font-size:11.5px;color:var(--muted)}
+.scrolly{max-height:420px;overflow-y:auto;padding-right:6px;margin-right:-6px}
+.row{margin-bottom:13px}
+.row .l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px}
+.row .n{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .c{font-family:var(--mono);font-size:11px;color:var(--muted);flex:none}
+.bar{display:flex;align-items:center;gap:9px}
+.track{flex:1;height:7px;border-radius:4px;background:#e9eef5;overflow:hidden}
+.track i{display:block;height:100%;border-radius:4px;background:var(--blue);transition:width .6s ease}
+.bar .p{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:38px;text-align:right;flex:none}
+.rank{display:inline-block;width:17px;color:var(--muted);font-family:var(--mono);font-size:11px}
+
+/* matriz */
+.scroller{overflow:auto;max-height:560px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th,td{padding:7px 9px;text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid var(--line);
+  font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);vertical-align:bottom}
+tbody th{position:sticky;left:0;z-index:2;background:#fff;font-weight:600;border-bottom:1px solid #f1f5f9}
+tbody td{border-bottom:1px solid #f1f5f9;text-align:center;font-family:var(--mono);font-size:11.5px}
+thead th:first-child{left:0;z-index:4}
+.cellv{display:block;padding:4px 0;border-radius:5px}
+/* matriz cabe na largura, sem rolagem lateral */
+table.mtab{table-layout:fixed;width:100%}
+table.mtab th,table.mtab td{padding:6px 4px}
+table.mtab thead th{white-space:normal;line-height:1.25;font-size:9.5px;letter-spacing:.03em;text-align:center;vertical-align:bottom}
+table.mtab thead th:first-child{text-align:left;width:170px}
+table.mtab tbody th .rank{display:inline-block;min-width:24px}
+table.mtab tbody th{white-space:normal;line-height:1.25;font-size:12px}
+table.mtab tbody td{font-size:11px}
+table.mtab col.cg{width:auto}
+.scroller.fit{overflow-x:hidden;overflow-y:auto}
+@media (max-width:760px){
+  .scroller.fit{overflow-x:auto}
+  table.mtab{min-width:720px}
+}
+/* impressão: página em paisagem, matriz inteira na folha */
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{max-width:none;padding:0}
+  .tabs,#toast,.toolbar .btn,#btnDl{display:none!important}
+  .card{border:0;box-shadow:none}
+  .scroller,.scroller.fit{overflow:visible!important;max-height:none!important}
+  table.mtab{min-width:0}
+  table.mtab thead th{position:static;font-size:8.5px}
+  table.mtab tbody th{position:static;font-size:10px}
+  table.mtab tbody td{font-size:9.5px}
+  table.mtab th,table.mtab td{padding:3px 2px}
+  tr{break-inside:avoid}
+}
+tr.grp th,tr.grp td{background:#f7f9fc;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);font-weight:600}
+
+/* pendentes */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  padding:13px 18px;margin-bottom:12px}
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+.btn{font:inherit;font-size:13px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);cursor:pointer;transition:.12s}
+.btn:hover{border-color:#b9cbe4;color:var(--blue-dk)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--blue-dk);color:#fff}
+.ptab td{white-space:normal;text-align:left;font-family:inherit}
+.ptab td.num{text-align:center;font-family:var(--mono)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;margin:2px 4px 2px 0;
+  background:#fdecec;color:var(--red)}
+.tag.sr{background:#fdf2e2;color:var(--amber)}
+.empty{padding:50px 20px;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* atualizar base */
+.up{padding:20px}
+.drop{border:2px dashed #c6d4e6;border-radius:10px;padding:34px 20px;text-align:center;
+  background:#f8fafd;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--blue);background:var(--blue-soft)}
+.drop b{display:block;font-size:15px;margin-bottom:4px}
+.drop span{font-size:12.5px;color:var(--muted)}
+.up ul{font-size:13px;color:#3d4d60;padding-left:20px;line-height:1.9}
+.up code{background:#f1f5f9;padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:12px}
+.note{font-size:12.5px;color:var(--muted);margin-top:16px;line-height:1.7}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);
+  background:#132330;color:#fff;padding:11px 18px;border-radius:8px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.hide{display:none!important}
+@media (max-width:620px){
+  .scope{text-align:left}
+  .kpi .v{font-size:27px}
+  .head{padding:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="card head">
+    <div class="brand">
+      <img id="logo" alt="Rede HG" src="data:image/png;base64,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">
+      <div>
+        <h1>Treinamentos de Segurança do Trabalho</h1>
+        <p>Andamento por regional, filial e curso — base exportada da plataforma de cursos</p>
+      </div>
+    </div>
+    <div class="scope">
+      <div>Escopo: <b id="scopeName">Rede inteira</b></div>
+      <div id="scopeNums"></div>
+      <div id="srcname" style="font-size:10.5px"></div>
+    </div>
+  </header>
+
+  <section class="card filters">
+    <p class="flab">Regional</p>
+    <div class="pills" id="regPills"></div>
+    <div class="selrow">
+      <div>
+        <p class="flab">Filial</p>
+        <select id="selFil"></select>
+      </div>
+      <div>
+        <p class="flab">Curso</p>
+        <select id="selCurso"></select>
+      </div>
+    </div>
+  </section>
+
+  <nav class="card tabs" id="tabs">
+    <button class="tab on" data-p="geral" type="button">Visão geral</button>
+    <button class="tab" data-p="matriz" type="button">Matriz curso × filial</button>
+    <button class="tab" data-p="pend" type="button">Quem ainda não fez</button>
+    <button class="tab" data-p="base" type="button">Atualizar base</button>
+  </nav>
+
+  <main id="main"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const BASE_ORIGINAL = {"cursos":["SEGURANÇA DO TRABALHO","EPI","BENZENO","NR 20 INTERMEDIARIO","PLANO DE MANUTENÇÃO","CODIGO DE ETICA","APERFEIÇOE FRENTISTA","GESTAO AUDITORIA","PALAVRA DO DIRETOR"],"cursosCurto":["Segurança do Trabalho","EPI","Benzeno","NR 20 Intermediário","Plano de Manutenção","Código de Ética","Aperf. Frentista/Caixa","Gestão de Auditoria","Palavra do Diretor"],"regionais":["REGIONAL 1","REGIONAL 2 (TIAGO CARDOSO)","REGIONAL 3 BRUNO VIANA","REGIONAL 4 (FABIO ARAUJO","SEM REGIONAL (ADMINISTRATIVO/OUTROS)"],"filiais":[["CASA BRANCA",0],["CHEROKEE",0],["FALÇÃO",0],["FERRARI",0],["ILHA BRAVA",0],["JR",0],["LAJINHA",0],["PAPA LEGUAS 1",0],["PERIQUITO",0],["PINHEIROS",0],["PISCINA",0],["PLANALTO II",0],["RAVENA",0],["ALAGOAS 101",1],["BENDEGO",1],["CARAVELAS",1],["COLONIAL 101",1],["FEIRA 101",1],["ITABUNA",1],["LINHARES",1],["PARCEIRO",1],["SALVADOR",1],["SANTO ANTONIO",1],["BALANÇA",2],["CAMPOS ALTOS",2],["CENTENARIO",2],["EUCALIPTOS",2],["FLASH",2],["MINAS GERAIS",2],["MOC",2],["MOC 135",2],["NORTE DE MINAS",2],["QUILOMETRAGEM",2],["TURMALINA III",2],["ANEL VIARIO",3],["BARREIRAS",3],["CANDIDO SALES",3],["GRANDE VALE",3],["GRAO DE OURO",3],["MARACANA",3],["MARACANA 2",3],["NOVO PONTO",3],["PAPA LEGUAS III",3],["PQ DOS COQUEIROS",3],["SÃO MARCOS",3],["TALISMA",3],["UIRAPURU",3],["ULTRA",3],["TECNO ARLA MARACANA",4]],"funcionarios":[["ACASSIANO SOARES RODRIGUES",43,"AAAAAAA-A"],["ACASSIO ROBERTO REIS SANTOS",34,"AAAAAAA-A"],["ACASSIO SILVA OLIVEIRA",35,"AAAAAAAAA"],["ADAILTON DO CARMO DOS SANTOS",43,"AAAAAAA-A"],["ADAILTON LIMA GALVAO",46,"AAAAAAA-A"],["ADAIR JOSE PIRES",11,"NNNNNNN-A"],["ADAO JOSE DOS SANTOS",31,"AAAAAA-AA"],["ADAUTO BARBOSA COUTINHO",21,"AAAAAAA-A"],["ADEILSON RODRIGUES DE OLIVEIRA",7,"AAAAAAA-A"],["ADELCIO DE OLIVEIRA FERREIRA",31,"AAAAAA--A"],["ADELMO FIGUEIREDO SILVA",41,"AAAAAAA-A"],["ADELSON DE SOUZA SANTOS",43,"AAAAAAA-A"],["ADEMARIO DAS VIRGENS VIEIRA",44,"AAANNN--A"],["ADENICIO PEREIRA SANTANA",43,"AAAAAAA-A"],["ADENILSON CARDOSO DE OLIVEIRA",20,"AAANNNN-A"],["ADENOR RIBEIRO DA SILVA",39,"AAAAAA--A"],["ADERVISON DOS SANTOS",22,"AAAAAA--A"],["ADILTON JUNIOR SANTOS DE JESUS",46,"AAAAAA--A"],["ADIMILSON MODESTO BERNARDINO",27,"NNNNNN--N"],["ADIMON SOUZA DE ARAUJO",40,"AAAAAAA-A"],["ADRIANO DOS SANTOS SILVA",38,"AAAAAAA-A"],["ADRIANO JUNIOR PEREIRA",31,"AAAAAAA-A"],["ADRIANO OLIVEIRA SILVA",44,"AAAAAAA-A"],["ADRIANO RIBEIRO DE SOUZA",5,"AAAAAA--A"],["ADRIANO SANTOS DE JESUS",38,"AAAAAA-AA"],["ADRIANO SOUSA GOMES FILHO",18,"AAAAAAA-A"],["ADRIANO VIEIRA DA SILVA",47,"AAAAAA--A"],["ADRIANY NEVES SILVA",30,"AAAAAA--A"],["ADRYAN PEREIRA DA SILVA",19,"AAAAAAA-A"],["ADSON BATISTA DOS SANTOS",46,"AAAAAA--A"],["ADSON RENAN SANTOS MEDINA",27,"AAAAAAA-A"],["AEMER CALEK SALMEN",1,"AAAAAAA-A"],["AFRANIO NASCIMENTO MENDES",40,"NNNNNNN-N"],["AGNALDO CONCEICAO DOS SANTOS",39,"AAAAAA--A"],["AILTON SILVA PRADO",44,"AAAAAAA-A"],["ALAN ADORNO COSTA",17,"AAAAAAA-A"],["ALCINO SILVA DE JESUS",35,"AAAAAAA-A"],["ALDAIR LOPES DE OLIVEIRA",44,"AAAAAA-AA"],["ALDO JOSE NOGUEIRA DOS SANTOS",10,"AAAAAAA-A"],["ALECIO SANTOS BRITO",36,"AAAAAAA-A"],["ALEF CERQUEIRA SANTOS",17,"NNNNNN--N"],["ALESSANDRO LUIS BARBOSA MEIRA",29,"AAAAAA--A"],["ALESSANDRO RIBEIRO VARJAO ALMEIDA",14,"AAAAAAA-A"],["ALESSANDRO SOUZA AMERICANO",47,"AAAAAAA-A"],["ALEX GOMES ALVES",15,"AAAAAA--A"],["ALEX JÚNIOR DA SILVA",24,"NNNNNN--N"],["ALEX MOREIRA DOS SANTOS",23,"NNNNNNN-N"],["ALEX PACHECO DOS SANTOS OLIVEIRA",47,"AAAAAA--A"],["ALEX PASSOS",19,"NNNNNNN-A"],["ALEX SANTOS COELHO",29,"AAAAAAA-A"],["ALEXANDRE LIMA DOS SANTOS",44,"AAAAAAA-A"],["ALEXANDRO ALVES DA SILVA",17,"AAAAAAA-A"],["ALEXSANDRO JESUS DA SILVA",46,"AAAAAA--A"],["ALFREDO FERREIRA DO VALE JUNIOR",14,"AAAAAAA-A"],["ALICE APARECIDA PINTO LEMOS",24,"AAAAAAA-A"],["ALINE FONSECA OLIVEIRA",29,"AAAAAA--A"],["ALINE SOARES DOS SANTOS",1,"AAAAAA--A"],["ALIOMAR DE JESUS LIMA",44,"AAAAAA--A"],["ALISSON PATRIK FIGUEIREDO SILVA",30,"AAAAAA--A"],["ALISSON PEREIRA MEDINA",27,"AAAAAAA-A"],["ALISSON VIRISSIMO DA SILVA",45,"AAAAAAA-A"],["ALLAN JESUS DOS SANTOS",36,"AAAAAA--A"],["ALLAN VINICIUS ALVES DE ALMEIDA",26,"NNNNNNN-A"],["ALLEX AUGUSTO DOS SANTOS",10,"AAAAAAA-A"],["ALMITO GONCALVES DA ROCHA",39,"AAAAAAA-A"],["ALTAMIRANDO PORTO DE SOUZA",44,"AAAAAA--A"],["ALVARO VINICIUS SANTOS DE OLIVEIRA",26,"AAAAAAA-A"],["AMADEU FRANCISCO DOS SANTOS",39,"AAAAAA--A"],["AMAURI SANTOS ALMEIDA",35,"AAAAAAA-A"],["AMAURI SOUSA ABADE",36,"AAAAAAA-A"],["AMAURY BOTELHO DE NOVAES",37,"AAAAAAA-A"],["ANA ELIZA APARECIDA DA SILVA",24,"AAAAAAA-A"],["ANA PAULA ANDRADE DA CONCEIÇÃO",45,"AAAANNN-A"],["ANA PAULA DE MORAIS COSTA",28,"AAAAAA--A"],["ANA PAULA LOPES DE SOUZA",9,"AAAAAAA-A"],["ANA PAULA RODRIGUES DA SILVA",24,"AAAAAAA-A"],["ANDECLEI SOUZA NOVAIS",15,"AAAAAAA-A"],["ANDERSON DOS SANTOS LOUZADO",46,"AAAAAAA-A"],["ANDERSON FERREIRA DE JESUS LIMA",21,"AAANNNN-A"],["ANDRE CARDOSO ALVES",43,"AAAAAA--A"],["ANDRE DA COSTA SANTOS",15,"AAAAAAA-A"],["ANDRE FERREIRA DA SILVA",29,"AAAAAAA-A"],["ANDRE LUIZ MARTINS SOLAR",23,"NNNNNNN-N"],["ANDRE RICARDO SILVA DOS SANTOS",21,"AAAAAAA-A"],["ANDRE SILVA SANTOS",31,"AAAAAA-AA"],["ANDRE SOUSA DE OLIVEIRA",34,"AAAAAAA-A"],["ANDREA FERRARI CHAVES",11,"AAAAAA--A"],["ANGELO ANTONIO MARINHO ROCHA",44,"AAAAAAA-A"],["ANIEL OLIVEIRA SOARES",37,"AAAAAAA-A"],["ANSELMO JOSE DE SOUZA",11,"AAAAAAA-A"],["ANTONIO AMORIM COIMBRA",15,"AAAAAAA-A"],["ANTONIO CARDOSO ALVES",43,"AAAAAA--A"],["ANTONIO CARLOS DA SILVA CONCEICAO",38,"AAAAAAA-A"],["ANTONIO CARLOS DE LIMA",33,"AAAAAA--A"],["ANTONIO CARLOS RODRIGUES DA SILVA",14,"AAAAAA--A"],["ANTONIO CARLOS SANTOS LIMA",41,"NNNNNNN-N"],["ANTONIO DE SOUZA",11,"AAAAAAA-A"],["ANTONIO ESTEVAO DOS SANTOS AVILA FERRO",13,"AAAAAAAAA"],["ANTONIO MARCOS CARDOSO DE SOUZA",21,"AANNNNN-A"],["ANTONIO MARCOS FERREIRA SOUSA DOS SANTOS",47,"AAAAAAA-A"],["ANTONIO MARCOS SOUZA DE OLIVEIRA",14,"AAAAAAA-A"],["ANTONIO MORAES DOS SANTOS RODRIGUES",46,"AAAAAAA-A"],["ANTONIO QUEIROZ DA SILVA",38,"AAAAAA-AA"],["ANTONIO RODRIGUES DE SOUZA",1,"AAAAAAA-A"],["ANTONIO SILVERIO RAMOS",11,"AAAAAAA-A"],["ANTONIO VICTOR SANTANA BARRETO",20,"AAAAAA-AA"],["ANTONIO VIEIRA LIMA FILHO",44,"AAAAAA--A"],["ANTONIO XAVIER ROCHA",47,"AAAAAA--A"],["APARECIDO JOSE DE SANTANA",33,"AAAAAAA-A"],["ARGEU DE OLIVEIRA",10,"AAAAAAA-A"],["ARIANE DE SOUZA DAMASCENO",30,"AAAAAAA-A"],["ARICLENES CRUZ SANTOS",20,"AAAAAAA-A"],["ARIEL PIRES DIAS",12,"AAAAAAA-A"],["ARLINDO CONCEICAO SANTOS",38,"AAAAAAA-A"],["ARLINDO DA MOTA SILVA",14,"AAAAAAA-A"],["AUGUSTO HENRIQUE SANTOS CONCEIÇÃO",26,"NNNNNNN-N"],["AUGUSTO LEOCADIO DA SILVA",2,"AAAAAAA-A"],["AUGUSTO VIEIRA DA CRUZ",11,"AANNNN--A"],["AURINO VIEIRA PORTO JUNIOR",47,"AAAAAAA-A"],["AZAPH CARLOS SILVA DE OLIVEIRA",28,"AAAAAAA-A"],["BALTAZAR SOARES VIEIRA",24,"AAAAAA--A"],["BARBARA OLIVEIRA SANTOS",29,"AAAAAA--A"],["BEATRIZ SOUZA DA ROCHA",39,"AAAAAA--A"],["BERNEVAL ARCANJO SANTANA",35,"AAAAAA--A"],["BRENO DA SILVA OITICICA",46,"AAAAAAA-A"],["BRENO GUSTAVO GONCALVES DOS REIS",26,"AAAAAAA-A"],["BRUNA MARQUES DOS SANTOS",34,"AAAAAAA-A"],["BRUNA ROCHA",11,"AAAAAA--A"],["BRUNO DE OLIVEIRA DUARTE",21,"AAAAAAA-A"],["BRUNO DE SOUZA BARBOSA",14,"AAAAAAA-A"],["BRUNO HENRIQUE ALMEIDA SILVA",8,"AAAAAAA-A"],["BRUNO MENDES DA SILVA",11,"AAAAAA-NA"],["BRUNO SANTOS VIANA",36,"AAAAAAA-A"],["BRUNO TAVARES NOVAES",35,"AAAAAAA-A"],["BRUNO VINICIUS SANTOS BONFIM",20,"AAANNNN-A"],["CAIO INACIO NERY BEZERRA",24,"AAAAAAA-A"],["CAIO TEIXEIRA DA SILVA",27,"NNNNNNN-A"],["CAIQUE DOS SANTOS DE JESUS",39,"NNNNNNN-N"],["CAIQUE DUTRA RAMALHO SOARES",24,"AAAAAAA-A"],["CAMILA CONCEICAO SANTOS",44,"NNNNNNN-A"],["CARLITO SILVA ARAUJO",47,"AAAAAAA-A"],["CARLOS ALBERTO DE SOUSA SANTANA",21,"NNNNNNN-A"],["CARLOS ALBERTO DOS SANTOS",21,"AANNNNN-A"],["CARLOS ALEXANDRE DE LIMA ARAUJO",34,"AAAAAA-AA"],["CARLOS ANDRE ALVES DOS SANTOS",46,"AAAAAA--A"],["CARLOS AUGUSTO DOS SANTOS SOUZA",17,"NNNNNNN-A"],["CARLOS EDUARDO GOMES GARCIA",45,"AAAAAAA-A"],["CARLOS HENRIQUE RODRIGUES DA SILVA",31,"AAAAAA--A"],["CARLOS NUNES DE ARAUJO",29,"AAAAAAA-A"],["CARLOS ROBERTO ALVES MASCARENHAS",46,"AAAAAA--A"],["CARLOS SILVA DE QUEIROZ",46,"AAAAAAA-A"],["CAROLINE CARVALHO DA SILVA",34,"AAAAAAA-A"],["CATIA SOUZA SANTOS",43,"AAAAAA--A"],["CAUA FERREIRA DOS SANTOS",44,"AAAAAA--A"],["CAUÃ MATTOZO LINO",23,"AAAAAAA-A"],["CAUAN PRADO PORTUGAL",44,"AAAAAAA-A"],["CELIO ALVES COELHO",11,"AAAAAAA-A"],["CELIO PEREIRA DOS SANTOS",6,"AAAAAA--A"],["CELIO SOARES",9,"AAAAAAA-A"],["CELSO CEZARIO DE SOUZA",36,"AAAAAA-AA"],["CELSON SILVA RIBEIRO",46,"AAAAAA--A"],["CESAR GOMES PECANHA",11,"AAAAAAA-A"],["CHARLEANE DE OLIVEIRA MOREIRA",20,"AAAAAA--A"],["CHARLES APARECIDO DE JESUS SOARES",31,"AAAAAAA-A"],["CHARLES ROBERTO DO NASCIMENTO",9,"AAAAAA--A"],["CHRISTOPHER NICOLAI MARTINS",23,"AAAANNN-A"],["CICERA DAYANE GONCALVES SANTANA",29,"AAAAAAA-A"],["CICERO MORAES NOGUEIRA DOS SANTOS",43,"AAAAAAA-A"],["CLAUDILENE GOMES TEIXEIRA",6,"AAAAAA-AA"],["CLAUDINEI TORRES CANDIDO",32,"AAAAAAA-A"],["CLAUDINO DE SOUZA ILDEFONSO GONÇALVES",15,"AAAAAA--A"],["CLAUDIO ALVES DE JESUS",21,"AAAAAAA-A"],["CLAUDIO LOPES DE OLIVEIRA",4,"AAAAAAA-A"],["CLAUDIONOR AMERICO DE MOURA",19,"AAAAAA--A"],["CLAUDIR DOS SANTOS SILVA",43,"AAAAAA--A"],["CLEBER DE ASSIS CAVALCANTE",4,"NNNNNNN-N"],["CLEBIO DE JESUS CONCEICAO",15,"AAAAAAA-A"],["CLEDIVALDO QUEIROZ NASCIMENTO",43,"AAAAAA--A"],["CLEIDSON DE JESUS SILVA",18,"AAAAAAA-A"],["CLEITON FERREIRA SILVA",31,"AAAAAA--A"],["CLEITON PEREIRA DOS SANTOS",29,"AAAAAAA-A"],["CLEMILDO BRANDAO DOS SANTOS",46,"AAAAAAA-A"],["CLEVERSON EDUARDO DA SILVA GALDINO",27,"AAAAAAA-A"],["CLEYTON MATEUS BORGES NUNES",33,"AAAAAAA-A"],["CLEZIANE GOMES FERREIRA",13,"AAAAAAA-A"],["CRISLAN COUTO CERQUEIRA DE CARVALHO",17,"AAAAAAA-A"],["DAIANA DOS SANTOS CARVALHO",17,"AAAAAA-NA"],["DAILTON MACENA VELAME",46,"AAAAAA--A"],["DANIEL ALEX LOPES MOREIRA",29,"AAAAAAA-A"],["DANIEL BARBOSA OLIVEIRA",33,"AAAAAAA-A"],["DANIEL CARLOS MENDES DE PAULA",32,"AAAAAAA-A"],["DANIEL DIAS SOLINOS",18,"AAAAAA-AA"],["DANIEL HENRIQUE SILVA CRUZ",15,"AAAAAAA-A"],["DANIEL LISBOA NUNES",39,"AAAAAA--A"],["DANIEL SANTOS BARBOSA",43,"AAAAAAA-A"],["DANIEL SANTOS MACEDO",14,"AAAAAA--A"],["DANIEL SILVA SANTOS",36,"AAAAAAA-A"],["DANIELA DOS SANTOS SANTANA",20,"AAAAAAA-A"],["DANILO CORREIA SILVA",46,"AAAAAA--A"],["DANILO COUTO DE OLIVEIRA",46,"AAAAAAA-A"],["DANILO DA ROCHA MATOS",6,"AAAAAAA-A"],["DANILO HENRIQUE SOUZA PAULA",24,"NNNNNNN-N"],["DANILO VIANA LIMA",36,"AAAAAA--A"],["DANUZIO VIANA GOMES",15,"AAAAAAA-A"],["DARCIEL RODRIGUES DE SOUZA",1,"AAAAAAA-A"],["DARDANE JORGE RAMOS SOUSA",20,"AAANNNN-A"],["DARLAN DE SOUZA SILVA",31,"AAAAAAA-A"],["DARLON PEREIRA DUARTE",6,"AAAAAAA-A"],["DAVI DE SOUZA SANTOS",46,"AAAAAAA-A"],["DAVI MARCOS COELHO SILVA",11,"AAAAAA--A"],["DAVI QUEIROZ DOS SANTOS GONÇALVES",42,"AAAAAAA-A"],["DAVID DA CONCEIÇÃO NASCIMENTO QUEIROZ",21,"NNNNNNN-A"],["DAVID GABRIEL BUENO",23,"AAANNNN-A"],["DAVISON SIMAO CIDALINO",24,"AAAAAAA-A"],["DAYVISON JUNIOR PINTO DOS SANTOS",12,"AAAAAAA-A"],["DEILSON RIBEIRO DA SILVA",10,"AAAAAAA-A"],["DEIVEITE MARIANO DA SILVA",3,"AAAAAAA-A"],["DEIVISON FIRMINO DE SOUZA",28,"AAAAAAA-A"],["DEIVSON SILVA SANTOS",39,"AAAAAAA-A"],["DERIVALDO ALVES SAMPAIO",46,"AAAAAA-AA"],["DERNEVAL AMARAL LIMA",44,"AAAAAAA-A"],["DIASDAIVE NUNES DOS SANTOS",43,"AAAAAA--A"],["DIEGO ALEXANDRE DE MENDONÇA",26,"NNNNNNN-N"],["DIEGO ALEXANDRINO DE JESUS SANTANA",40,"AANNNNN-A"],["DIEGO BARBOSA OLIVEIRA",15,"AAAAAA-AA"],["DIEGO COSTA NASCIMENTO",21,"AAAAAAA-A"],["DIEGO FERNANDES DOS SANTOS LIMA",43,"AAAAAA--A"],["DIEGO FERNANDO FERREIRA DE ALMEIDA",13,"AAAAAAA-A"],["DIEGO HENRIQUE BARBOSA SILVA",23,"NNNNNNN-A"],["DIEGO SENA CAMPOS",44,"AAAAAAA-A"],["DIEMERSON DOS SANTOS FERREIRA",25,"AAAAAAA-A"],["DIOGO NUNES FOLGADO",7,"AAAAAAA-A"],["DIOLENO DA PAIXAO MARTINS",22,"AAAAAAA-A"],["DIONATHAN SENRA GOMES",10,"AAAAAA-AA"],["DIVANIO SOARES FERREIRA",8,"AAAAAA-AA"],["DOMINGOS APARECIDO DE FREITAS",29,"AAAAAA--A"],["DONIZETE BATISTA SILVA",7,"AAAAAA-AA"],["DOUGLAS CARDOSO OLIVEIRA",14,"AAAAAA-AA"],["DOUGLAS FERREIRA LANA",0,"AAAAAA-AA"],["DOUGLAS MACIEL VIEIRA",35,"AAAAAAA-A"],["EDE CARLOS RAMOS",1,"AAAAAAA-A"],["EDER CARDOSO DIAS",29,"AAAAAAA-A"],["EDICARLO DA SILVA TEIXEIRA",46,"AAAAAAA-A"],["EDILSON ALMEIDA ALVES",29,"AAAAAAA-A"],["EDILSON DE OLIVEIRA SILVA",44,"AAAAAA--A"],["EDILSON MASCENA DE SOUZA",46,"AAAAAAA-A"],["EDILSON REIS DA SILVA TEIXEIRA",39,"AAAAAA--A"],["EDILSON SANTOS GUEDES",35,"AAAAAAA-A"],["EDIR JORGE MORONTE JÚNIOR",26,"NNNNNNN-N"],["EDIVALDO CORREIA",35,"AAAAAAA-A"],["EDMAR ALVES BATISTA",12,"AAAAAAA-A"],["EDMAR FRANCISCO DE QUEIROZ",33,"AAAAAAA-A"],["EDMARIO BARBOSA DE CARVALHO",14,"AAAAAAA-A"],["EDMILSON BARBOSA DA SILVA",14,"AAAAAA--A"],["EDNAILSON NOVAIS DA SILVA ALMEIDA",47,"AAAAAA--A"],["EDNALDO CARDOSO DA SILVA",46,"AAAAAAA-A"],["EDNEI GONÇALVES ARAUJO",32,"AAAAAAA-A"],["EDNELSON DE SOUSA VILA NOVA",26,"AAAAAAA-A"],["EDSON ALVES DE ANDRADE",32,"AAAAAA-AA"],["EDSON ANDRADE ARAUJO",43,"AAAAAAA-A"],["EDSON DA SILVA FERREIRA",21,"AAAAAAA-A"],["EDSON LOPES FAGUNDES",7,"AAAAAAA-A"],["EDSON NUNES DE OLIVEIRA",47,"AAAAAA-AA"],["EDSON RIBEIRO NOVAIS",34,"AAAAAAA-A"],["EDUARDO CARDOSO VELOSO",29,"AAAAAAA-A"],["EDUARDO DE JESUS SILVA",43,"AAAAAA--A"],["EDUARDO LOPES SANTOS",15,"AAAAAA-AA"],["EDVALD ESCOLASTICO PINTO DOS SANTOS",12,"AAAAAAA-A"],["EDVALDO CARDOSO DA SILVA",46,"AAAAAA--A"],["EDVALDO CONCEICAO DA SILVA SACRAMENTO",37,"AAAAAA-AA"],["EDVALDO COSTA ANDRADE",3,"AAAAAA-AA"],["EDVALDO GOMES DO NASCIMENTO",1,"AAAAAAA-A"],["EDVALDO HERCULANO CUNHA",12,"AAAAAAA-A"],["EDVALDO OLIVEIRA PEREIRA",41,"AAAAAA--A"],["EDVAN CERQUEIRA DE OLIVEIRA",17,"NNNNNNN-A"],["ELCI CANDIDO DE SOUZA",32,"AAAAAA--A"],["ELDER CONCEICAO DA CUNHA",40,"AAAAAAA-A"],["ELDIBERTO PEREIRA FONSECA",31,"AAAAAA--A"],["ELDIMAR PEREIRA FONSECA",31,"AAAAAA--A"],["ELEN OLIVEIRA SILVA",44,"AAAAAAA-A"],["ELI CARLOS REIS FERREIRA",4,"AAAAAAA-A"],["ELIAS BORGES DA CONCEICAO",21,"AAAAAA--A"],["ELIAS DA COSTA SANTOS",4,"AAAAAAA-A"],["ELIELSON SANTANA DE DEUS",41,"AAAAAAA-A"],["ELIVALDO DIAS SILVA",43,"AAAAAA--A"],["ELIZANDRO FERREIRA",1,"AAAAAAA-A"],["ELVIS DA SILVA",31,"AAAAAA--A"],["ELVIS OLIVEIRA DA SILVA",41,"AAAAAAA-A"],["ELVIS SANTOS GOMES DA SILVA",34,"AAAAAAA-A"],["ELZIRO RODRIGUES DOS SANTOS",9,"AAAAAAA-A"],["EMANUEL BRASILEIRO RIBEIRO DA SILVA",40,"AAAAAAA-A"],["EMELSON BISPO SANTIAGO",39,"AAAAAAA-A"],["EMERSON BASTOS DOS SANTOS JUNIOR",43,"AAAAAAA-A"],["EMILE BARBARA DOS REIS SANTOS",39,"AAAAAAA-A"],["EMILY AMARAL LIMA",44,"AAAAAAA-A"],["ENIVALDO TEIXEIRA ESPINDOLA",25,"AAAAAAA-A"],["ERASMO DUARTE AQUINO NOVAES",3,"NNNNNNN-N"],["ERENILDO DE MOURA SOUSA",46,"AAAAAA--A"],["ERENILSON ALVES DA FONSECA",1,"AAAAAAA-A"],["ERICK JUNIO LEMOS",0,"AAAAAA-AA"],["ERICK RODRIGO DANTAS SOARES",3,"AAAAAAA-A"],["ERINALDO DA SILVA TEIXEIRA",43,"AAAAAAA-A"],["ERIVALDO CARDOSO DA SILVA",43,"AAAAAA--A"],["ERIVALDO SANTOS DA SILVA",35,"AAAAAAA-A"],["ERIVANDO DA SILVA NOGUEIRA",46,"AAAAAAA-A"],["ERLANDSON FERREIRA DOS SANTOS",38,"AAAAAAA-A"],["ERNANES MESSIAS DE AMACENA",1,"AAAAAA--A"],["EUSTAQUIO ALVES PEREIRA NETO",1,"AAAAAAA-A"],["EVANDRO FRANCA DE MORAIS",37,"AAAAAAA-A"],["EVELLE ARAUJO DA SILVA BARBOSA",40,"NNNNNNN-A"],["EVITON DA CRUZ SANTOS",37,"AAAAAAA-A"],["FABIANA CRISTINA DE MORAIS DOS SANTOS",13,"AAAAAA--A"],["FABIANA REIS DA SILVA",29,"AAAAAAA-A"],["FABIO ANDRADE DE SANTANA",43,"AAAAAA--A"],["FABIO ANTONIO XAVIER",9,"AAAAAA--A"],["FABIO CHAVES DE ANDRADE",2,"AAAAAAA-A"],["FABIO JUNGER DA SILVA",1,"AAAAAAA-A"],["FABIO PATRICK AVELINO FERREIRA SANTOS",31,"AAAAAAA-A"],["FABIO PEREIRA FAGUNDES",29,"AAAAAA-AA"],["FABIO TORRES DE ARAUJO",32,"AAAAAAA-A"],["FABRICIO DE JESUS SILVA",14,"AAAAAAA-A"],["FABRICIO DOS SANTOS VIEIRA",27,"AAAAAAA-A"],["FAGNER ARCANJO LEMOS SANTOS",44,"AAAAAA--A"],["FAGNER ROBERTO OLIVEIRA DO CARMO",39,"AAAAAAA-A"],["FARLEY CESAR PERES VELOSO",29,"AAAAAAA-A"],["FELIPE CARDOSO DE ANDRADE VELAME",43,"AAAAAA--A"],["FELIPE DAMACENA DA SILVA",43,"AAAAAAA-A"],["FELIPE DOS SANTOS RODRIGUES SILVA",0,"AAAAAA--A"],["FELIPE MANOEL DOS SANTOS",13,"AAAAAA-AA"],["FELIPE RODRIGUES DE SOUSA",8,"AAAAAAA-A"],["FERNANDA VEIGA GONCALVES",32,"AAAAAA--A"],["FERNANDO ALVES SANTOS",31,"AAAAAA--A"],["FERNANDO GONCALVES DIAS",7,"AAAAAAA-A"],["FERNANDO PEREIRA DA SILVA",5,"AAAAAA-AA"],["FERNANDO TEIXEIRA DOS SANTOS",19,"NNNNNNN-A"],["FILIPE OLIVEIRA DOS SANTOS",22,"AAAAAAA-A"],["FLAVIA RIBEIRO SANTOS",7,"AAAAAAA-A"],["FLAVIA SILVA BATISTA",34,"AAAAAAA-A"],["FLAVIANO DA SILVA CARVALHO",9,"AAAAAAAAA"],["FLAVIO ANTONIO MIRANDA",28,"AAAAAAA-A"],["FLAVIO SILVA PEREIRA",30,"AAAAAAA-A"],["FRANCIELLY PAULA PEREIRA DE SOUZA",27,"AAAAAAA-A"],["FRANCINALDO DE OLIVEIRA SILVA",35,"AAAAAAA-A"],["FRANCIO DOMINGOS DA SILVA",4,"AAAAAAA-A"],["FRANCISCO DE PAULA SIQUEIRA",30,"AAAAAA--A"],["FRANCISCO EUFRAZIO DA SILVA NETO",47,"AAAAAAA-A"],["FRANCISCO MESSIAS ALVES",23,"NNNNNN--A"],["FRANCISCO PEREIRA NETO",29,"AAAAAAA-A"],["FREDISON DOS SANTOS",16,"AAAAAAA-A"],["GABRIEL ALVES DA CRUZ",28,"AAAAAAA-A"],["GABRIEL ATAIDE ALVES PEREIRA",30,"AAAAAAA-A"],["GABRIEL BARBOSA DOS SANTOS",43,"AAAAAAA-A"],["GABRIEL CHAVES DE LIMA",44,"AAAAAA-AA"],["GABRIEL DE ALMEIDA FERNANDES",3,"AAAAAAA-A"],["GABRIEL DE PAIVA TEOFILO",28,"AAAAAA-AA"],["GABRIEL EDUARDO MARQUES DOS SANTOS",18,"AAAAAAA-A"],["GABRIEL GONCALVES DE OLIVEIRA",11,"AAAAANN-A"],["GABRIEL HENRIQUE SILVA SANTOS",26,"ANNNNN--A"],["GABRIEL LUIZ ALVES MARANHO",30,"AAAAAAA-A"],["GABRIEL OLIVEIRA DE MOURA",11,"NNNNNNN-A"],["GABRIEL RODRIGUES SOARES",12,"AAAAAAA-A"],["GABRIEL XAVIER DE ALMEIDA",35,"AAAAAAA-A"],["GABRIELY FERREIRA CARVALHO",3,"AAAAAA--A"],["GEAN CORDEIRO",19,"AAAAAAA-A"],["GEAN DOS SANTOS BRITO",39,"AAAAAA--A"],["GEAN SENA ARAUJO",43,"AAAAAAA-A"],["GENILDO OLIVEIRA NUNES",40,"AAAAAAA-A"],["GENILSON ROCHA ANDRADE",39,"AAAAAA--A"],["GENIVAL BISPO DOS SANTOS",38,"AAAAAAA-A"],["GENIVAL PEREIRA DA SILVA",37,"AAAAAAA-A"],["GENTIL MARTINS DOS SANTOS",29,"AAAAAA-NA"],["GEORGE MOREIRA DA SILVA",39,"AAAAAA--A"],["GEOVANE LIMA DOS SANTOS",44,"AAAAAAA-A"],["GERALDO DAVIDSON VITORIANO SANTOS",30,"AAAAAAA-A"],["GERALDO MAGELA FLORENCIO",29,"AAAAAAA-A"],["GERALDO MARCOS ALVES DOS SANTOS",8,"AAAAAAA-A"],["GERALDO SANTOS SILVA",11,"NNNNNN--N"],["GERSON RODRIGO SANTOS SOUZA",30,"AAAAAAA-A"],["GESIVALDO BARBOSA NASCIMENTO",30,"AAAAAA--A"],["GETULIO DE BRITO MOREIRA",38,"AAAAAAA-A"],["GILBERTO AZI JUNIOR",8,"AAAAAAA-A"],["GILBERTO COELHO BRANDAO",11,"AAAAAAA-A"],["GILBERTO GIL SOUSA SANTOS",44,"AAAAAA--A"],["GILBERTO OLIVEIRA ROCHA",47,"AAAAAAA-A"],["GILCIMAR SANTOS GONCALVES",43,"AAAAAA--A"],["GILDO BARBOSA DOS REIS",11,"NNNNNNN-N"],["GILDO BARROS DE OLIVEIRA",35,"AAAAAAA-A"],["GILLIARD AGUIAR DOS SANTOS JUNIOR",16,"AAAAAAA-A"],["GILMAR ANTONIO DA COSTA",29,"AAAAAAA-A"],["GILMAR DE ASSIS BARBOSA",27,"ANNNNN--A"],["GILMAR DOS SANTOS GONCALVES",43,"AAAAAA--A"],["GILMAR SANTANA DA SILVA",43,"AAAAAA--A"],["GILSON BASTOS DE JESUS ROCHA",30,"AAAAAA--A"],["GILSON DA CRUZ PEREIRA FILHO",40,"NNNNNNN-A"],["GILSON DA SILVA SANTIAGO",43,"AAAAAAA-A"],["GILSON PAES PEREIRA JUNIOR",10,"AAAAAAA-A"],["GILSON QUEIROZ DA SILVA JUNIOR",43,"AAAAAAA-A"],["GILSON RAIMUNDO DE BARROS",6,"AAAAAAA-A"],["GILSON SANTANA NERI",46,"AAAAAAA-A"],["GILSON SANTOS DE SOUZA",21,"AAAAAAA-A"],["GILTON DOS SANTOS CARDOSO",46,"AAAAAA--A"],["GILVAN DA SILVA SOUSA",36,"AAAAAAA-A"],["GILVANDO QUEIROZ",41,"AAANNNN-A"],["GIRLANDE FERREIRA SANTOS",7,"AAAAAA--A"],["GIVANALDO JESUS DOS SANTOS",43,"AAAAAAA-A"],["GIVANILDO SANTOS SANTANA",46,"AAAAAAA-A"],["GLEISON TELES SANTOS",47,"AAAAAAA-A"],["GRAZIELLE STEFANE CRUZ",24,"AAAAAA--A"],["GUILHERME AGUIAR SILVA",31,"AAAAAAA-A"],["GUILHERME DE MACEDO PEREIRA",14,"AAAAAAA-A"],["GUILHERME DE SOUZA FRANCO",28,"AAAAAAA-A"],["GUILHERME GONÇALVES DE LIMA",32,"AAAAAAA-A"],["GUILHERME HENRIQUE MIRANDA DE SOUZA",46,"AAAAAAA-A"],["GUILHERME HENRIQUE VINHA SILVA",5,"ANNNNNN-A"],["GUSTAVO PEREIRA SANDRES",8,"AAAAAAA-A"],["HAMILTON NUNES ALECRIM",34,"AAAAAA-AA"],["HAMILTON VIEIRA LIMA",44,"AAAAAA--A"],["HAROLDO CORDEIRO DA SILVA",29,"AAAAAAA-A"],["HEBERT RODRIGUES DE OLIVEIRA",32,"AAAAAAA-A"],["HELBER PEREIRA RAMOS",33,"AAAAAA-AA"],["HELEN DE JESUS AZEVEDO LIMA",40,"NNNNNNN-N"],["HELIO RODRIGUES DOS SANTOS FERREIRA",21,"AAAAAAA-A"],["HENRIQUE DIAS FERREIRA",36,"AAAAAAA-A"],["HENZO RODRIGUES FIGUEIREDO",7,"AAAAAAA-A"],["HERBERT QUEIROZ DOS SANTOS AMARAL",38,"AAAAAA--A"],["HERBERT TIMOTEO LEITE",31,"AAAAAAA-A"],["HERBERTH KENNEDY RODRIGUES DE SOUZA MARTINS",29,"AAAAAAA-A"],["HIURE LEAL RIBEIRO",46,"AAAAAAA-A"],["HUGO RAPHAEL DE SOUZA FERNANDES",25,"AAAAAAA-A"],["IAN DE JESUS DA CONCEICAO",40,"NNNNNN--N"],["IARLEI EXPEDITO DE SOUZA COSTA",32,"AAAAAAA-A"],["IDALECIO COELHO ANDRADE",3,"AAAAAAA-A"],["IDELVAN ANDRADE DE FREITAS",14,"AAAAAA--A"],["IDENILSON MARTINS DOS SANTOS",24,"AAAAAAA-A"],["IEDA SILVA DE ALMEIDA",32,"AAAAAAA-A"],["IGOR EDUARDO DOS SANTOS SILVA",13,"AAAAAAA-A"],["IHAGO GERBSON RODRIGUES DA SILVA",32,"AAAAAAA-A"],["ILDEMAR LUIZ PEREIRA",9,"AAAAAAA-A"],["INACIO MARES NUNES",7,"AAAAAAA-A"],["IRENE APARECIDA MARTINS GOMES",29,"AAAAAA--A"],["IRONI REIS ROSA",42,"AAAAAAA-A"],["ISAAC JHONAS DOS SANTOS SILVA",29,"AAAAAAA-A"],["ISAAC NILTON BISPO SILVA",17,"NNNNNNN-A"],["ISLAN ALVES CERQUEIRA",39,"AAAAAAA-A"],["ISNALDO NUNES DE ALMEIDA",8,"AAAAAAA-A"],["ISRAEL SILVA NASCIMENTO",17,"AAAAAA-AA"],["ISRAEL ZIMMERER CARDOSO",20,"AAAAAA--A"],["ITELMAR GONÇALVES DE QUEIROZ",29,"AAAAAAA-A"],["IURI COSTA GOMES DA SILVA",11,"AAAAAAA-A"],["IURY PEREIRA DOS SANTOS",0,"AAAAAAA-A"],["IVANILSON DA SILVA SOUZA",39,"AAAAAAA-A"],["IVESON OLIVEIRA SANTOS",21,"AAAANNN-A"],["IVO DIAS GONCALVES",42,"AAAAAAA-A"],["IZAIAS TEIXEIRA DOS SANTOS",8,"AAAAAAA-A"],["JACKSON MOTA DE JESUS",31,"AAAAAA--A"],["JACSON ANDRADE SILVA DOS SANTOS",42,"AAAAAAA-A"],["JADIR REIS CARDOSO",43,"AAAAAA--A"],["JADSON CARVALHO BOMFIM",20,"NNNNNNN-A"],["JAERBSON LOPES DA SILVA",29,"AAAAAAA-A"],["JAGUARACI DOS SANTOS FERREIRA",21,"NNNNNNN-N"],["JAILSON DA SILVA NASCIMENTO SANTIAGO",39,"AAAAAAA-A"],["JAILSON LIMA DOS SANTOS",44,"AAAAAA--A"],["JAILTON DE JESUS MENDES",44,"AAAAAA--A"],["JAILTON DE JESUS SANTANA",40,"AAAAAA--A"],["JAILTON DE JESUS SANTOS",16,"AAAAAAA-A"],["JAIME MELO SILVA SOUZA",29,"AAAAAAA-A"],["JAIR PEREIRA",0,"AAAAAAA-A"],["JAIR PEREIRA ARAUJO",37,"AAAAAAA-A"],["JAIR ROBERTO NOGUEIRA SANTOS",43,"AAAAAAA-A"],["JAIRO GOMES DA SILVA",5,"AAAAAAA-A"],["JAIRO SANTIAGO DA SILVA",19,"AAAAAAA-A"],["JAKSON PEREIRA SILVA SA",29,"AAAAAAA-A"],["JANFERSON BORGES GONÇALVES",7,"AAAAAAA-A"],["JANIELE DE SOUZA SILVA",25,"AAAAAAA-A"],["JANIO SILVA ALCANTARA",34,"AAAAAAA-A"],["JARBAS DIEGO DIAS OLIVEIRA",33,"AAAAAA-AA"],["JARBAS FERREIRA DOS SANTOS",1,"AAAAAA--A"],["JARLESON DOS SANTOS ARAUJO",13,"AAAAAAA-A"],["JASON SOUZA MEIRA",47,"AAAAAAA-A"],["JEAN LIMA MENDES",34,"AAAAAAA-A"],["JEAN MARCOS SILVA",24,"AAAAAAA-A"],["JEFERSON DA CONCEICAO SOUZA",43,"AAAAAAA-A"],["JEFERSON SOUZA DOS SANTOS",25,"AAAAAA-A-"],["JEFFERSON DOS SANTOS RIBEIRO",8,"AAAAAAA-A"],["JEFFSON DE JESUS SALES",39,"AAAAAA--A"],["JEOVANE ALVES VIANA",34,"AAAAAA--A"],["JERFFSON JOSE NEVES DE CARVALHO",22,"AAAAAAA-A"],["JERYSSON DE ALMEIDA DOLINO",6,"AAAAAAA-A"],["JESIVALDO SILVA DE OLIVEIRA",35,"AAAAAAA-A"],["JHONATAN DE PAULA NASCIMENTO",29,"AAAAAAA-A"],["JHONATAS MARTINS ROSA",23,"ANANNNN-A"],["JHONY RIBEIRO MENDES ANDRADE",11,"AAAAAAA-A"],["JIDEON BASTOS DE SOUZA JUNIOR",35,"AAAAAA--A"],["JILDEAN DOS SANTOS CARDOSO",42,"AAAAAA--A"],["JILMAR GAMA DE OLIVEIRA",18,"AAAAAAA-A"],["JIVANILDO DOS SANTOS GOUVEIA",18,"AAAAAAA-A"],["JIVANILDO ROCHA BARBOSA",29,"AAAAAA-AA"],["JOALISSON SANTANA CARLOS MACEDO",18,"AAAAAAA-A"],["JOAO ALFREDO NICESIO MOREIRA",12,"AAAAAAA-A"],["JOAO BATISTA COSTA ALVES",31,"AAAAAAA-A"],["JOAO BRITO DE ARGOLO",46,"AAAAAAA-A"],["JOAO CARLOS DA CRUZ NASCIMENTO",39,"AAAAAAA-A"],["JOAO CARLOS DE JESUS DOS SANTOS",13,"AAAAAAA-A"],["JOAO CARLOS VIEIRA JOAQUIM",44,"AAAAAA-AA"],["JOAO DE DEUS SOUZA ALVES",42,"AAAAAA-AA"],["JOAO EDUARDO NUNES",30,"AAAAAAA-A"],["JOAO LUCAS DE SANTANA PEIXINHO CARDOSO",14,"AAAAAAA-A"],["JOAO MARCOS SANTOS SANTANA",27,"AAAAAAA-A"],["JOAO MENDES DE SOUSA",44,"AAAAAA--A"],["JOAO PAULO BRANDAO DOS SANTOS",46,"AAAAAA--A"],["JOAO PAULO CAMPOS SILVA",47,"AAAAAAA-A"],["JOÃO PAULO JESUS DA SILVA DOS SANTOS",22,"AAAAAAA-A"],["JOAO PEDRO FERREIRA PELEGRINI",28,"AAAAAAA-A"],["JOAO SANTOS ROCHA",11,"NNNNNNN-N"],["JOAO VITOR FERREIRA ALMEIDA",13,"AAAAAAA-A"],["JOAO VITOR SILVA ANDRADE",40,"AAAAAAA-A"],["JOAO VITOR TELES SILVA",4,"AAAAAA--A"],["JOEL JORGE DE OLIVEIRA CORREA",27,"AAAAAA-AA"],["JOEL MARCOS DE SIQUEIRA",12,"AAAAAAA-A"],["JOELSON CARVALHO DA ANUNCIACAO",37,"AAAAAA-AA"],["JOILSON MORAES SOUZA",43,"AAAAAAA-A"],["JOILSON PASSOS CUNEGUNDES",35,"AAAAAAA-A"],["JONAS DA CRUZ SILVA",21,"AAAAAAA-A"],["JONAS MINERVINO DA SILVA",13,"AAAAAAA-A"],["JONATAS MAICO DA SILVA",19,"AAAAAA-AA"],["JONATAS SILVA SANTOS",21,"AAAAAAA-A"],["JONATHAN DAVID DOS SANTOS",26,"AAAAAAA-A"],["JONATHAN LUCAS DE JESUS",24,"NNNNNNN-A"],["JONATHAN ROBERTO DOS SANTOS",10,"AAAAAAA-A"],["JONATHAS KEWIN ARAUJO RIBEIRO",48,"AAAAAA--A"],["JORDSON MARCOS COSTA REIS",31,"AAAAAAA-A"],["JORGE PAULA DOS SANTOS",46,"AAAAAA--A"],["JOSANIA CRISTINA DA SILVA",3,"AAAAAA--A"],["JOSE ABADE SANTOS",36,"AAAAAAA-A"],["JOSE ADRIANO VIEIRA LISBOA",7,"AAAAAAA-A"],["JOSE ANGELO DOS SANTOS FILHO",16,"AAAAAA-AA"],["JOSE ANTONIO FERNANDES DE SOUZA",32,"AAAAAAA-A"],["JOSE ANTONIO LIRIO",12,"AAAAAA--A"],["JOSE ANTONIO MATIAS",2,"AAAAAAA-A"],["JOSE ARNOBIO FERREIRA DA SILVA",13,"AAAAAAA-A"],["JOSE AUGUSTO ALVES BORGES RAMOS",29,"AAAAAAA-A"],["JOSE AUGUSTO DOS SANTOS",13,"AAAAAAA-A"],["JOSE BISPO DA SILVA",39,"AAAAAAA-A"],["JOSE CARLOS DE OLIVEIRA ALMEIDA",41,"AAAAAAA-A"],["JOSE CARLOS DIAS",2,"AAAAAAA-A"],["JOSE CARLOS FERREIRA",9,"AAAAAAA-A"],["JOSE CLAUDIO PEREIRA DA SILVA",2,"NNNNNNN-N"],["JOSE DOS REIS OLIVEIRA",31,"AAAAAA-AA"],["JOSE DOS REIS SILVA NUNES",31,"AAAAAAA-A"],["JOSE DOS SANTOS NUNES",39,"AAAAAAA-A"],["JOSE EDILSON DA SILVA",11,"AAAAAAA-A"],["JOSÉ EDNO GONÇALVES DIAS",30,"AAAAAAA-A"],["JOSE EDUARDO DE SOUZA",45,"AAAAAAA-A"],["JOSE FABIANO DA SILVA",9,"AAAAAAA-A"],["JOSE FARLEY LOPES DA SILVA",30,"AAAAAA-A-"],["JOSE FELICIO FILHO",21,"AAAAAAA-A"],["JOSE FERNANDES DA SILVA",47,"AAAAAAA-A"],["JOSE FERREIRA DA CRUZ",29,"AAAAAAA-A"],["JOSE GERALDO RODRIGUES JUNIOR",33,"AAAAAAA-A"],["JOSE HENRIQUE BRITO OLIVEIRA",44,"AAAAAAA-A"],["JOSE HENRIQUE REIS LIMA",44,"AAAAAAA-A"],["JOSE JULIO CARDOSO DOS SANTOS",29,"AAAAAAA-A"],["JOSE LUIZ SANTOS CERQUEIRA",1,"AAAAAAA-A"],["JOSE MARCOS DO NASCIMENTO",28,"AAAAAAA-A"],["JOSE MARIA DE ASSIS MENDONCA",5,"AAAAAAA-A"],["JOSE MARIA FERREIRA DOS SANTOS",12,"AAAAAAA-A"],["JOSE MILTON DA SILVA JUNIOR",14,"AAAAAA--A"],["JOSE MIRALVO GOMES DA COSTA FILHO",39,"NNNNNNN-N"],["JOSE NILTON DE SOUZA",31,"AAAAAAA-A"],["JOSE NILTON SOUZA DE OLIVEIRA",42,"AAAAAAA-A"],["JOSE PAULO DE JESUS SANTOS",34,"AAAAAAA-A"],["JOSE RAIMUNDO DOS SANTOS SOUZA",16,"AAAAAA--A"],["JOSE RODRIGUES LORIANO MOREIRA",1,"AAAAAAA-A"],["JOSE ROQUEM GONCALVES JUNIOR",5,"AAAAAAA-A"],["JOSE URIEL DA SILVA SOARES",11,"AANNNNN-A"],["JOSE VIEIRA DE SOUZA FILHO",11,"AAAAAAA-A"],["JOSEMAR FERREIRA DOS SANTOS",7,"AAAAAAA-A"],["JOSEMILTOM SOUZA DE ALMEIDA",43,"AAAAAAA-A"],["JOSENILDO ALVES BASTOS",42,"AAAAAA-AA"],["JOSENILDO ARAUJO SILVA",40,"NNNNNNN-N"],["JOSENILTO DOS SANTOS SILVA",46,"AAAAAAA-A"],["JOSENILTO SANTANA DE JESUS",46,"AAAAAAA-A"],["JOSENILTON DE ALMEIDA CONCEIÇÃO",39,"AAAAAAA-A"],["JOSIMAR ARAUJO GOMES PAIM",17,"NNNNNN--N"],["JOSIMAR WESLEY SILVA BESSA",26,"NNNNNNN-A"],["JOSUE LIMA DA SILVA DE JESUS",43,"AAAAAA--A"],["JOSUE NASCIMENTO DOS SANTOS E SILVA FILHO",46,"AAAAAAA-A"],["JOSUEL ISABEL DOS SANTOS",18,"AAAAAA--A"],["JUAREZ QUEIROZ CERQUEIRA",41,"AAAAAAA-A"],["JUCIAN CARDOSO REIS CARDOSO",46,"AAAAAA--A"],["JUDERSON DOURADO DE ARAUJO",45,"AAAAAAA-A"],["JUDICAEL SANTANA DA ANUNCIAÇAO",37,"AAAAAA--A"],["JULIANA APARECIDA CLARENTINO SANTOS",25,"AAAAAA--A"],["JULIANE VIANA DE SOUSA",44,"AAAAAA--A"],["JULIANO DE JESUS MARTINS",29,"AAAAAAA-A"],["JULIANO LIMA DOS ANJOS",44,"AAAAAAA-A"],["JULIO CESAR ALMEIDA REGIS",25,"AAAAAAA-A"],["JULIO CESAR DAS NEVES",10,"AAAAAAA-A"],["JULIO CESAR MIRANDA DA ROCHA",6,"AAAAAAA-A"],["JULIO CESAR PEREIRA DE ALMEIDA",26,"AAAAAAA-A"],["JULIO CEZAR DOS SANTOS",43,"AAAAAA--A"],["JULIO CEZAR MENDES DOS SANTOS",1,"AAAAAAA-A"],["JULIO LIMA JUNIOR",21,"AAAAAA--A"],["JULISSON VIEGA PEREIRA",1,"AAAAAA--A"],["JUNIOR CHAVES DO NASCIMENTO",0,"AAAAAA-AA"],["JUNIOR DOS SANTOS SANTANA",41,"NNNNNNN-N"],["JUNIOR MARTINS DOS SANTOS",19,"NNNNNNN-N"],["JURACI TEIXEIRA BARROS",44,"AAAAAAA-A"],["JURANDIR DE JESUS DOS SANTOS",46,"AAAAAA--A"],["JUSCELINO CERQUEIRA ARAUJO",41,"AAAAAAA-A"],["JUSCELIO MOREIRA CHAVES",7,"AAAAAAA-A"],["JUSCIMAR DE JESUS OLIVEIRA",38,"AAAAAAA-A"],["JUSSARA APARECIDA PEREIRA DA COSTA",24,"NNNNNNN-A"],["JUSSARA ROBERTA ABREU DE CAMARGO",28,"AAAAAAA-A"],["KAIQUE SANTANA SANTOS",20,"NNNNNNN-A"],["KAMILLO MOURA DE SOUZA",20,"AAAAAAA-A"],["KARISSON ENRIQUE SIQUEIRA DE BRITO",35,"AAAAAAA-A"],["KASLEY JARDEL FERREIRA",5,"ANANNNN-A"],["KAUAN GABRIEL GOMES SILVA",33,"AAAAAAA-A"],["KAWAM DA COSTA FREIRE",25,"AAAAAAA-A"],["KEMERSON WALLA ROSA",29,"AAAAAAA-A"],["KENNEDY SILVA EPIFANIO",5,"AAAAAA-AA"],["KENNEDY VIEIRA DE SOUZA",1,"AAAAAA--A"],["KEROLAINE BATISTA NASCIMENTO",32,"AAAAAAA-A"],["KESLEY FELIPE ALVES DA SILVA",27,"ANNNNNN-A"],["KEVIN SOUSA FERREIRA",18,"AAAAAAA-A"],["KEVYN GABRIEL SOUZA",27,"AAAAAAA-A"],["KEYLLA SILVA LIMA",45,"AAAAAA--A"],["KLEVERSON SIQUEIRA DE BRITO",35,"AAAAAA-AA"],["KLEVERSON TEODORO DA SILVA",4,"AAAAAAA-A"],["LAURO VINICIUS RAMOS SOBRINHO",45,"AAAAAA-AA"],["LAZARO ENRICO CUPERTINO MAIA",8,"AAAAAAA-A"],["LAZARO NEVES DOS SANTOS",16,"AAAAAAA-A"],["LEANDRA SOUSA FIGUEIREDO CORDEIRO",29,"AAAAAAA-A"],["LEANDRO BATISTA LIMA DOS SANTOS",34,"AAAAAAA-A"],["LEANDRO DOS SANTOS GONÇALVES",39,"AAAAAAA-A"],["LEANDRO GERALDO DA SILVA",11,"NNNNNNN-A"],["LEANDRO PEREIRA LIMA",44,"AAAAAAA-A"],["LEANDRO QUEIROZ DOS SANTOS",22,"AAAAAAA-A"],["LEANDRO RODRIGUES DE ALMEIDA",11,"NNNNNNN-N"],["LEANDRO SANTOS FRANCA",44,"AAAAAAA-A"],["LEILA MARTINS DE OLIVEIRA",10,"AAAAAAA-A"],["LEONAM LOPES FERNANDES",10,"AAAAAAA-A"],["LEONARDO ALVES BOTELHO",31,"AAAAAA--A"],["LEONARDO AUGUSTO NOGUEIRA DE MIRANDA",23,"NNNNNN--A"],["LEONARDO FERREIRA DA SILVA",29,"AAAAAAA-A"],["LEONARDO GOMES PEREIRA",33,"AAAAAAA-A"],["LEONARDO HONORIO DE JESUS",1,"AAAAAAA-A"],["LEONARDO MOREIRA ALVES",1,"AAAAAAA-A"],["LEONARDO PINHEIRO BARBOSA DA SILVA",43,"AAAAAAA-A"],["LEONES ASSUNCAO OLIVEIRA",34,"AAAAAA--A"],["LEVI PEREIRA DE SOUZA",21,"AAAAAAA-A"],["LIDIO ALVES DE ALMEIDA FILHO",11,"NNNNNNN-A"],["LIMUEL DIAS DA CONCEICAO",40,"NNNNNN--N"],["LIVIA COSTA DIAS DE JESUS",39,"NNNNNNN-N"],["LORENA NOGUEIRA ROCHA",23,"AAAAAAA-A"],["LOURIVAL DE JESUS SILVA",46,"AAAAAA--A"],["LOURIVAL JOSE BARRETO FILHO DO ESPIRITO SANTO",19,"NNNNNN--A"],["LUAM RICHARD PEREIRA DE SOUZA",27,"AAAAAAA-A"],["LUAN ALVES SALOMAO",7,"AAAAAAA-A"],["LUANA THAYLINE FERREIRA CRUZ",30,"AAAAAAA-A"],["LUCAS ADEILTON DE JESUS OLIVEIRA",30,"AAAAAAA-A"],["LUCAS ALVES RIBEIRO",46,"AAAAAA-AA"],["LUCAS ANDRADE SOUZA",31,"AAAAAAA-A"],["LUCAS DA PAIXAO SANTANA SANTOS",39,"AAAAAA--A"],["LUCAS ESTEVAO DA SILVA",1,"AAAAAAA-A"],["LUCAS LIMA BITENCOURT",29,"AAAAAAA-A"],["LUCAS LUCAS PIMENTA ALVES",30,"AAAAAA--A"],["LUCAS PEREIRA DOS SANTOS",1,"AAAAAA--A"],["LUCAS RAMOS DE OLIVEIRA",31,"AAAAAAA-A"],["LUCAS SANTOS EVANGELISTA",15,"AAAAAA--A"],["LUCAS SILVA SANTOS",16,"AAAAAAA-A"],["LUCAS VENANCIO GONCALO",12,"AAAAAAA-A"],["LUCAS WASHINGTON SOARES",29,"AAAAAAA-A"],["LUCIANO BRITO DOS SANTOS",16,"AAAAAAA-A"],["LUCIANO FIRMINO DOS SANTOS",22,"AAAAAAA-A"],["LUCIANO JESUS DOS SANTOS",21,"AAAAAAA-A"],["LUCIANO MATEUS GONCALVES TEIXEIRA",28,"AAAAAAA-A"],["LUCIANO ROCHA DA SILVEIRA",35,"AAAAAAA-A"],["LUCIANO SARDINHA EVANGELISTA",39,"AAAAAA--A"],["LUCIANO VICENTE FERREIRA",19,"NNNNNNN-N"],["LUCIENE DUARTE SILVA",29,"AAAAAAA-A"],["LUCIMAR GONCALVES",32,"AAAAAAA-A"],["LUCIMAR SOARES DE MELO",0,"AAAAAAA-A"],["LUCIO GABRIEL GUIMARAES MACIEL",27,"AAAAAAA-A"],["LUDSON VIRIATO DA SILVA",9,"AAAAAAA-A"],["LUIS CARLOS ALVES DA SILVA",43,"AAAAAAA-A"],["LUIZ ALBERTO PEREIRA DOS SANTOS",43,"AAAAAAA-A"],["LUIZ BRITO SILVA",21,"AAAAAA-AA"],["LUIZ CARLOS CAMPOS DE ANDRADE",46,"AAAAAA--A"],["LUIZ CARLOS CORDEIRO DOS SANTOS",25,"AAAAAAA-A"],["LUIZ CARLOS DA CONCEICAO SANTOS",25,"NNNNNNN-N"],["LUIZ CARLOS DOS SANTOS",8,"AAAAAAA-A"],["LUIZ CARLOS DOS SANTOS JUNIOR",45,"NNNNNNN-N"],["LUIZ CARLOS GOMES DA SILVA",31,"AAAAAAA-A"],["LUIZ CARLOS PEREIRA BARBOSA",39,"AAAAAA--A"],["LUIZ CLAUDIO DOS SANTOS",10,"AAAAAA-AA"],["LUIZ HENRIQUE SOUZA FONSECA",37,"AAAAAA--A"],["LUIZ MOREIRA DOS SANTOS",1,"AAAAAA-AA"],["LUIZ PAULO LOPES",24,"AAAAAAA-A"],["LUKELINO SANTOS SAMPAIO",39,"AAAAAA-AA"],["MACEDO PEREIRA DE LIMA",29,"AAAAAA-AA"],["MACIEL SILVA ALVES",47,"AAAAAA--A"],["MAICON CHAVES BRAGA",7,"AAAAAAA-A"],["MALU MARIA DA SILVA ROCHA",25,"AAAAAAA-A"],["MANOEL MISSIAS MARQUES DE SOUZA",24,"AAAAAAA-A"],["MANOEL WERICO DOS SANTOS",31,"AAAAAAA-A"],["MARCELO DE OLIVEIRA EVARISTO",26,"NNNNNNN-A"],["MARCELO LIMA DE SOUZA",3,"AAAAAAA-A"],["MARCELO MOREIRA LEMOS",34,"AAAAAAA-A"],["MARCELO SPINOLA JUNIOR",29,"AAAAAAA-A"],["MARCELO TEIXEIRA DE SANTANA",39,"AAAAAAA-A"],["MARCIO DE SOUZA AMORIM",20,"AAAAAAA-A"],["MARCIO GLEI ALMEIDA SANTOS",26,"NNNNNNN-N"],["MARCIO HENRIQUE PEREIRA MARQUES",32,"AAAAAAA-A"],["MARCIO JOSE DE SANTANA SANTOS",46,"AAAAAA--A"],["MARCIO OLIVEIRA DA SILVA",29,"AAAAAAA-A"],["MARCIO RIVELINO DE LIMA",33,"AAAAAAA-A"],["MARCONE GOMES DOS SANTOS",19,"AAAAAA--A"],["MARCONE RIBEIRO SANTOS",46,"AAANNN-NA"],["MARCONES CAETANO ALVES",11,"AAAAAA-AA"],["MARCOS ARON NOGUEIRA CINTRA JUNIOR",17,"NNNNNNN-N"],["MARCOS CHAVES CRUZ",21,"AAAAAA--A"],["MARCOS DOS SANTOS",19,"AAAANNN-A"],["MARCOS HENRIQUE GONCALVES DE ALMEIDA",11,"AAAAAAA-A"],["MARCOS POLICARPO DA COSTA FILHO",1,"AAAAAAA-A"],["MARCOS RAMALHO PARDIM",5,"AAAAAAA-A"],["MARCOS ROBERTO GONCALVES FERREIRA",30,"AAAAAAA-A"],["MARCOS SILVA SOUZA",20,"NNNNNNN-N"],["MARCOS VINICIUS MENDES DE SOUZA",29,"AAAAAAA-A"],["MARCOS VITOR SANTOS DE ALMEIDA",39,"AAAAAA-AA"],["MARCOS WINTER DE AGUIAR PINHEIRO",33,"AAAAAAA-A"],["MARCUS PAULO LISBOA DA MOTA",29,"AAAAAAA-A"],["MARCUS VINICIUS BARBOSA DE ARAUJO",11,"AAAAAAA-A"],["MARCUS VINICIUS CAMPOS SILVA",21,"AAAAAAA-A"],["MARIA CRISTINA OLIVEIRA DE JESUS",27,"AAAAAA--A"],["MARIA EDUARDA RIBEIRO ANDRADE",12,"AAAAAA--A"],["MARIA EDUARDA ROCHA VITORIA",29,"AAAAAA--A"],["MARIANA NAVES DE SOUZA",25,"AAAAAA--A"],["MARIANA SANTOS OLIVEIRA",44,"AAAAAAA-A"],["MARILZA ALVES DOS SANTOS",27,"AAAAAAA-A"],["MARINALDO COSTA DOS SANTOS",46,"AAAAAA--A"],["MARIO LUCIO BITENCOURT TEIXEIRA",19,"NNNNNNN-N"],["MARIO NOGUEIRA OLIVEIRA",43,"AAAAAA-AA"],["MARIVAL BISPO DE JESUS",43,"AAAAAAA-A"],["MARIVALDO SILVA MARTES",46,"AAAAAAA-A"],["MARLON BRUNO DOS SANTOS",4,"AAAAAAA-A"],["MARTINHO GAMA",21,"AAAAAA--A"],["MATEUS PEREIRA NERES",12,"AAAAAA--A"],["MATEUS VITOR ALMEIDA OLIVEIRA",39,"AAAAAA--A"],["MATHEUS DA SILVA DE JESUS",20,"NNNNNNN-N"],["MATHEUS DA SILVA DOS SANTOS",16,"AAAAAAA-A"],["MATHEUS DE SOUZA RODRIGUES QUIRINO",4,"NNNNNN--A"],["MATHEUS HENRIQUE COSTA ALVES",3,"AAAAAA--A"],["MATHEUS JOSE DE PAULA CASSIANO",23,"AAAAAA-NA"],["MATHEUS JUNIO FERREIRA SANTOS",25,"AAAAAAA-A"],["MATHEUS SILVA SANTOS",14,"AAAAAAA-A"],["MATOSALEM PEREIRA DE OLIVEIRA",6,"AAAAAAA-A"],["MAUREDSON MIRANDA MELO DE SOUZA",11,"NNNNNNN-N"],["MAURICIO DE JESUS SANTOS",22,"AAAAAA--A"],["MAURICIO NUNES DOS SANTOS",38,"AAAAAAA-A"],["MAURICIO SENA CAMPOS",44,"AAAAAA--A"],["MAURO GOMES DA SILVA",2,"AAAAAAA-A"],["MAX DE SOUZA DOS SANTOS",22,"AAAAAA-AA"],["MAX OLIVEIRA ROCHA",8,"AAAAAA-AA"],["MAXWELL SILVA MENDES",44,"AAAAAA--A"],["MESSIAS DE SANTANA SANTOS",38,"AAAAAAA-A"],["MESSIAS JULIO NUNES SALOMAO",7,"AAAAAAA-A"],["MESSIAS MARTINS DA SILVA",28,"AAAAAA--A"],["MESSIAS SANTOS SANTANA",40,"AAAAAAA-A"],["MHARA CRISTINA AMORIM",31,"NNNNNNN-N"],["MICAEL PEREIRA REIS",37,"AAAAAAA-A"],["MICAEL REGIS ALMEIDA",14,"AAAAAA--A"],["MICHEL WERLICH DE OLIVEIRA PORTILHO",10,"AAAAAAA-A"],["MIGUEL GONCALVES MIRANDA NETO",46,"AAAAAAA-A"],["MIKAEL NATA ALVES DE CARVALHO",29,"AAAAAAA-A"],["MILTON MARTINS GONCALVES",3,"AAAAAAA-A"],["MIRANDIR FERREIRA DA SILVA",11,"NNNNNN--N"],["MIRELLY SILVA ARAUJO",32,"AAAAAA--A"],["MOISES ARAUJO NASCIMENTO",21,"AAAAAAA-A"],["MOISES CARDOSO DOS SANTOS",43,"AAAAAA--A"],["MOISES HENRIQUE PEREIRA BRANDAO",11,"ANAANNN-A"],["MOIZES DE CARVALHO CASAES",38,"AAAAAA--A"],["MONIELI DOS SANTOS PINTO",19,"NNNNNNN-A"],["NADIR NELIA ALMEIDA DOS SANTOS",43,"AAAAAA--A"],["NAILTON ANDRADE DOS SANTOS",39,"AAAAAA--A"],["NALBERT SILVA BENTO",34,"AAAAAAA-A"],["NARDSON FERREIRA ANDRADE",7,"AAAAAA--A"],["NATANAEL ALVES PEREIRA",11,"NNNNNNN-A"],["NATHA ANDRADE DE OLIVEIRA",46,"AAAAAA--A"],["NAYANE SOUZA DE ANDRADE",43,"AAAAAA--A"],["NEIANDERSON FERREIRA DIAS",36,"AAAAAAA-A"],["NEISON HENRIQUE QUEIROZ DE ALMEIDA",24,"AAAAAAA-A"],["NEIVSON FABRICIO SILVA DA SILVA",42,"AAAAAAA-A"],["NELIO DE SOUSA",44,"AAAAAA--A"],["NELIO VIEIRA DE SOUZA",12,"AAAAAAA-A"],["NELSON CARDOSO DOS SANTOS NETO",39,"AAAAAAA-A"],["NICHOLAS INEZ BOAVENTURA SANTOS",4,"AAAAAAA-A"],["NICODEMOS SILVA PAIXAO FILHO",18,"AAAAAAA-A"],["NICOLAS JUNIO FIGUEREDO SANTOS",3,"AAAAAAA-A"],["NIELSON COUTO MOTA",21,"AAAAAAA-A"],["NILSON DA SILVA MAIA",8,"AAAAAAA-A"],["NILSON FERNANDES LIMA",31,"AAAAAA--A"],["NILTON CESAR ALVES DE MACEDO",17,"NNNNNNN-N"],["NIVALDO MOREIRA DE SOUZA JUNIOR",36,"AAAAAAA-A"],["NIVALDO QUEIROZ NASCIMENTO",42,"AAAAAAA-A"],["NOE ALVES SOUSA",44,"AAAAAA--A"],["NORIVAL OLIVEIRA DINIZ",23,"AAAAAAA-A"],["ODAIR DO PRADO GONCALVES",28,"AAAAAAA-A"],["ODILON SILVA SANTOS",29,"AAAAAAA-A"],["OSCAR BRENER MARQUES DE MACEDO",45,"AAAAAAA-A"],["OSEIAS JUNIOR DE SOUZA",4,"ANNNNNN-A"],["OSMAN ROCHA BASTOS",43,"AAAAAAA-A"],["OSMAR PEREIRA DA SILVA JUNIOR",32,"AAAAAA-AA"],["OTAVIANO LUIZ MAGALHAES PEREIRA",8,"AAAAAAA-A"],["OTAVIO FABIAN FERREIRA DA COSTA",24,"NNNNNNN-A"],["PABLO DIEGO RIBEIRO GONCALVES",29,"AAAAAAA-A"],["PABLO HENRIQUE DE JESUS LAUREANO",15,"AAAAAAA-A"],["PABLO LIMA FERNANDES",19,"NNNNNNN-A"],["PASCASSIO SOUZA DO COUTO",46,"AAAAAAA-A"],["PASCOAL DOS SANTOS GONCALVES DE SOUZA",39,"AAAAAAA-A"],["PATRICK DANIEL OLIVEIRA MOTA",11,"AAAAAA-AA"],["PAULO AFONSO LEMOS SANTOS",44,"AAAAAAA-A"],["PAULO DE ARAUJO OLIVEIRA",46,"AAAAAA--A"],["PAULO DONIZETTI DA SILVA",26,"NNNNNN--N"],["PAULO HENRIQUE ALMEIDA DOS SANTOS",39,"NNNNNNN-N"],["PAULO HENRIQUE CHAVES",1,"AAAAAAA-A"],["PAULO HENRIQUE DA SILVA",24,"NNNNNN--N"],["PAULO HENRIQUE SILVA LOURENCO",46,"AAAAAAA-A"],["PAULO RICARDO SOARES SILVA",23,"ANNNNNN-A"],["PAULO ROBERTO ANDRADE NASCIMENTO",43,"AAAAAAA-A"],["PAULO ROBERTO DA COSTA REIS",10,"AAAAAAA-A"],["PAULO ROSA DE LIMA",2,"AAAAAAA-A"],["PAULO SERGIO DA COSTA",3,"AAAAAAA-A"],["PAULO SERGIO SANTOS CORREIA",43,"AAAAAA--A"],["PEDRO BRANDAO OLIVEIRA",43,"AAAAAA--A"],["PEDRO CAFE LOPES",22,"NNNNNNN-N"],["PEDRO GARCIA DE SOUSA",11,"AAAAAA--A"],["PEDRO HENRIQUE CARVALHO DE OLIVEIRA",28,"AAAAAAA-A"],["PEDRO HENRIQUE CORREA DE PAIVA",28,"AAAAAAA-A"],["PEDRO HENRIQUE DA SILVA ARAUJO",37,"AAAAAAA-A"],["PEDRO HENRIQUE MARQUES FERREIRA",13,"AAAAAAA-A"],["PEDRO SANTOS DE OLIVEIRA",47,"AAAAAA--A"],["PETHERSON DIOGO SOARES DIAS",31,"AAAAAA--A"],["PHELIPE DE SOUZA SILVA",26,"NNNNNNN-N"],["PRISCILA DOS SANTOS GABRIEL DE ANDRADE",19,"NNNNNNN-N"],["RAFAEL ALVES BRITO",44,"AAAAAA--A"],["RAFAEL CARVALHO DOS SANTOS",43,"AAANNNN-A"],["RAFAEL DA SILVA MENDONCA",5,"AAAAAAA-A"],["RAFAEL FERREIRA LEAL",31,"AAAAAA--A"],["RAFAEL LEMES DA SILVA RODRIGUES",23,"NNNNNNN-A"],["RAFAEL LEMOS LIMA",44,"AAAAAA--A"],["RAFAEL PEREIRA",32,"AAAAAAA-A"],["RAFAEL RIBEIRO GUEDES",33,"AAAAAAA-A"],["RAFAEL SILVA ROCHA",12,"AAAAAAA-A"],["RAFAELA LIMA DOS SANTOS",44,"AAAAAAA-A"],["RAIANE DE CASSIA SOUZA AUGUSTO",23,"AAAAAA--A"],["RAIMUNDO NASCIMENTO QUEIROZ",43,"AAAAAA--A"],["RAINILDO DOS SANTOS SILVA",46,"AAAAAA--A"],["RAMON DE ALMEIDA CARNEIRO",39,"AAAAAA-AA"],["RAMON FERNANDES DO NASCIMENTO",0,"AAAAAAA-A"],["RAMON LOPES DA CRUZ",11,"AAAAAAA-A"],["RAMON SANTOS SOUSA",44,"AAAAAAA-A"],["RAYLAN MOURA DOS SANTOS",40,"AAAAAA--A"],["REGINALDO DE ALMEIDA PIO",21,"AANNNNN-A"],["REGINALDO SOARES SILVA",29,"AAAAAAA-A"],["REGIVAL DE SOUZA SENA",38,"AAAAAAA-A"],["REINAN DE ALMEIDA CARNEIRO",39,"AAAAAA--A"],["REINAN NOGUEIRA DOS SANTOS",35,"AAAAAA--A"],["REMILTON DE SOUZA GOMES",46,"AAAAAAA-A"],["RENAN LIMA MENDES",34,"AAAAAAA-A"],["RENATO DE JESUS",43,"AAAAAAA-A"],["RENATO OLIVEIRA DIAS",31,"AAAAAAA-A"],["RENATO RODRIGUES MOREIRA",30,"AAAAAAA-A"],["RENATO SANTOS FERNANDES",11,"AAAAAAA-A"],["RENATO SANTOS LIMA",44,"AAAAAAA-A"],["RENE FLAVIO PEREIRA ZUBA",31,"AAAAAAA-A"],["RENILDO ALMEIDA DE QUEIROZ",41,"AAAAAA-AA"],["RENILDO BRITO DOS SANTOS",39,"AAAAAAA-A"],["RICARDO ALVES DOS SANTOS",47,"AAAAAAA-A"],["RICARDO DE JESUS GOMES",44,"AAAAAA--A"],["RICARDO PEREIRA DA SILVA JUNIOR",23,"AAAAAAA-A"],["RICARDO RAMOS DOS SANTOS",35,"AAAAAA--A"],["RICARDO RODRIGUES DA SILVA",31,"AAAAAAA-A"],["RICARDO SILVA BARBOSA",30,"AAAAAAA-A"],["RICARDO VALENTIM FIUZA",1,"AAAAAAA-A"],["RITA DE CÁSSIA GONÇALVES DA SILVA",29,"NNNNNNN-N"],["RIVIANE GUERREIRO NUNES",18,"AAAAAA--A"],["ROBENILSON DE JESUS MEDEIROS",43,"AAAAAA--A"],["ROBENILTON MAGALHAES LIMA",46,"AAAAAAA-A"],["ROBERT JUNIOR APARECIDO CANUDO",24,"ANNNNNN-A"],["ROBERTO BATISTA DOS SANTOS",46,"AAAAAAA-A"],["ROBERTO CARLOS TEIXEIRA DE OLIVEIRA",11,"NNNNNNN-N"],["ROBERTO DE SOUZA PEREIRA",9,"AAAAAAA-A"],["ROBERTO JOSE DOS SANTOS FILHO",22,"AAAAAAA-A"],["ROBERTO LIMA DOS SANTOS",34,"AAAAAA--A"],["ROBERTO LOPES DA SILVA",0,"AAAAAAA-A"],["ROBERTO QUEIROZ DA SILVA",43,"AAAAAA-AA"],["ROBERTO SATURNINO GOMES",0,"AAAAAAA-A"],["ROBSON BARRETO HELIODORIO",22,"AAAAAAA-A"],["ROBSON PEREIRA DA SILVA",31,"AAAAAA--A"],["ROBSON RODRIGUES DOS SANTOS",2,"AAAAAAA-A"],["RODINEY JESUS COSTA",19,"NNNNNN--N"],["RODRIGO CARDOSO DOS SANTOS",46,"AAAAAA--A"],["RODRIGO COSTA GRADIL SILVA",41,"AAAAAAA-A"],["RODRIGO DA SILVA SOUSA",8,"AAAAAA--A"],["RODRIGO DE OLIVEIRA SILVA",42,"AAAAAAA-A"],["RODRIGO DOS SANTOS",13,"AAAAAAA-A"],["RODRIGO GOMES MARTINS",0,"AAAAAA-AA"],["RODRIGO LEANDRO FERREIRA",2,"AAAAAAA-A"],["RODRIGO SILVA DOS SANTOS",41,"AAAAAAA-A"],["ROGERIO COUTO DE SOUZA",42,"AAAAAAA-A"],["ROGERIO EDUARDO DOS SANTOS",12,"AAAAAA--A"],["ROMARIO GONCALVES LIMA",44,"AAAAAAA-A"],["ROMILDO SANTOS DA ROCHA",22,"AAAAAAA-A"],["ROMILSON CAETANO PIRES",47,"AAAAAA--A"],["ROMILSON DE JESUS SANTOS",22,"AAAAAA--A"],["ROMILSON DE SOUZA CERQUEIRA",42,"AAAAAAA-A"],["RONALDO DA SILVA ANDRADE",42,"AAAAAAA-A"],["RONALDO DE SOUZA DIAS",43,"AAAAAA-AA"],["RONALDO FIGUEIREDO",27,"AAAAAAA-A"],["RONALDO MENEZES MASCARENHAS",46,"AAAAAAA-A"],["RONALDO RIBEIRO SOUSA",44,"AAAAAAA-A"],["RONE VASCONCELOS",39,"AAAAAA--A"],["RONILDO AURELIANO NASCIMENTO",13,"AAAAAAA-A"],["RONIVAL JESUS DOS SANTOS",37,"AAAAAAA-A"],["RONIVAN SILVA ARAUJO",47,"AAAAAAA-A"],["ROQUE ANDRADE DOS SANTOS",46,"NNNNNNN-N"],["ROSANGELA RUFINO FRANCISCO",19,"AAAAAAN-A"],["RYAN SILVA DE LIMA",11,"NNNNNNN-A"],["SADY HUMBERTO COELHO NUNES",3,"AAAAAA-AA"],["SALVIO WANDERLEY SOARES MACHADO",29,"AAAAAAA-A"],["SAMILLY SILVA DO ESPIRITO SANTO",13,"AAAAAAA-A"],["SAMUEL CORCINO",0,"AAAAAAA-A"],["SAMUEL DIEGO PERES ROCHA",31,"AAAAAA--A"],["SAMUEL DOUGLAS QUEIROZ ARAUJO",29,"AAAAAAA-A"],["SAMUEL PINTO SOARES",23,"AAAAAAA-A"],["SAMUEL SANTOS DA SILVA",15,"AAAAAAA-A"],["SAMUEL SOARES PEREIRA",33,"AAAAAAA-A"],["SANDRO SANTIAGO SANTOS",19,"NNNNNN--N"],["SANDRO SOUZA GONCALVES",34,"AAAAAAA-A"],["SAVIO ABADE DE JESUS",36,"AAAAAAA-A"],["SEBASTIAO OPENHEIMER DE SOUZA",23,"AAAAAA-AA"],["SEBASTIAO PEDRO DA SILVA",5,"AAAAAAA-A"],["SEBASTIAO SOARES RAMOS",33,"AAAAAAA-A"],["SELMO CARDOSO DA SILVA",29,"AAAAAA-AA"],["SERGIO DE SOUZA ARAUJO JUNIOR",19,"AAAAAAA-A"],["SHIRLEY MARINHO DE OLIVEIRA",9,"AAAAAA--A"],["SIDGREI SANTOS DA CONCEICAO",39,"AAAAAA--A"],["SIDNEI VIEIRA DOS SANTOS",44,"AAAAAA--A"],["SIDNEY SANTOS DE JESUS",16,"NNNNNN-NA"],["SILAS DOS SANTOS GOMES",6,"AAAAAAA-A"],["SILDEVAN SILVA DE FREITAS",41,"AAAAAA-AA"],["SILVANDO SANTOS QUEIROZ",43,"AAAAAA--A"],["SILVIO EDUARDO MOURA OLIVEIRA",29,"AAAAAAA-A"],["SINESIO RIBEIRO CERQUEIRA NETO",43,"AAAAAAA-A"],["SINVAL VERÍSSIMO DE CASTRO JUNIOR",24,"AAAAANN-A"],["SORAIA SOARES FONSECA",29,"AAAAAAA-A"],["STEFANI ROSA CAMPOS",39,"NNNNNNN-N"],["TAILAN SILVA DE MENEZES",46,"AAAAAA--A"],["TAINAN VIANA OLIVEIRA",44,"AAAAAA--A"],["TALIS DA SILVA MARTINS",10,"AAAAAA--A"],["TALISSON ALVES DE SOUZA",9,"AAAAAAA-A"],["TANURE CARLOS MASCARENHAS DOS SANTOS",41,"AAAAAAA-A"],["TARCISIO MARCOS SOUSA SILVA",22,"AAAAAAA-A"],["TARCISIO VIRISSIMO DA COSTA",12,"AAAAAAA-A"],["TAWAN BARBOSA VIEIRA",44,"AAAAAAA-A"],["TAYANE PRISCILA BRITO DE AVILA",29,"AAAAAAA-A"],["THALES DA PAIXAO MIRANDA",43,"AAAAAA--A"],["THALISSON FERREIRA DE JESUS",14,"AAAAAAA-A"],["THALLYS VINICIUS RAMOS XAVIER",35,"AAAAAAA-A"],["THALLYS VINICIUS RODRIGUES FERNANDES COSTA",12,"AAAAAAA-A"],["THAYNA FERREIRA LOPES",24,"AAAAAA--A"],["THAYNARA CRISTINA DA SILVA BARBOZA",27,"AAAAAA--A"],["THAYSA SANTOS AZEVEDO",13,"AAAAAAA-A"],["THIAGO ANUNCIACAO DA CRUZ",25,"AAAAAAA-A"],["THIAGO COSTA MACHADO",34,"AAAAAAA-A"],["THIAGO ROGERIO DIAS RIBEIRO FERREIRA",36,"AAAAAAA-A"],["THIARO SANTANA FIGUEIREDO",41,"AAAAAAA-A"],["TIAGO CRISTIANO FARIAS",9,"AAAAAAA-A"],["TIAGO DOS SANTOS MOREIRA",37,"AAAAAA-AA"],["TIAGO HONORATO MARTINS",9,"AAAAAA-AA"],["TIAGO ROCHA SILVA",47,"AAAAAAA-A"],["UADSON AMARAL SANTANA",13,"AAAAAA-AA"],["UBIRAJARA NUNES DA SILVA",38,"AAAAAAA-A"],["UBIRATAN MASCENA DE SOUZA",43,"AAAAAAA-A"],["UDSON GABRIEL RIBEIRO SOUZA",29,"AAAAAAA-A"],["UEBESON GONÇALVES FERREIRA",11,"NNNNNN--N"],["UENDEL NUNES DE JESUS",15,"AAAAAAA-A"],["UILHANS AMARAL LIMA",44,"AAAAAAA-A"],["VALDEMIR BISPO DA CONCEICAO",38,"AAAAAAA-A"],["VALDICK NOVAES DOS SANTOS",21,"AAAAAAA-A"],["VALDINEY PEREIRA CARDOSO",29,"AAAAAAA-A"],["VALDIR SERRA DO CARMO",39,"AAAAAA--A"],["VALDIRENE GERMANO DA SILVA",0,"NNNNNN--A"],["VALMIR DOS SANTOS SILVA FILHO",41,"AAAAAAA-A"],["VALNEI GOMES GUERRA",43,"AAAAAA--A"],["VALNEY EVANGELISTA SANTOS",21,"AAAAAAA-A"],["VALTER MORAIS DOS ANJOS",46,"AAAAAA--A"],["VANDER SERVULO DA CRUZ",11,"NNNNNNN-N"],["VANDERLANE BESSA DO SACRAMENTO SANTOS",38,"AAAAAAA-A"],["VANDERLEI MOURA DA COSTA",11,"AAAAAAA-A"],["VANESSA COSTA SANTANA",21,"AAAAAA--A"],["VANETE CANDIDA DE OLIVEIRA CUNHA",25,"AAAAAAA-A"],["VANILSON SANTOS DE JESUS",43,"AAAAAA--A"],["VERONICA SOUZA OLIVEIRA",46,"AAAAAA--A"],["VICTOR EMANOEL NUNES",9,"AAAAAAA-A"],["VILMAR JOSE MARTINS",2,"NNNNNN-NN"],["VINICIUS FIGUEIREDO DOS SANTOS",11,"AAAAAA-AA"],["VITOR ALEXANDRE DOS SANTOS CRUZ",39,"AAAAAAA-A"],["VITOR DE JESUS MARTINS EUGENIO",10,"AAAAAAA-A"],["VITOR DOS SANTOS MAIA",43,"AAAAAAA-A"],["VITOR GABRIEL ALVES AGUIAR",30,"AAAAAAA-A"],["VITOR HENRIQUE FERREIRA DE ASSIS",3,"AAAAAAA-A"],["VITOR HENRIQUE FREITAS GOMES",6,"AAAAAAA-A"],["VITOR POLICARPO DE ANDRADE",1,"AAAAAAA-A"],["VITOR RODRIGUES SANTOS DAMASCENO",29,"AAAAAAA-A"],["VITOR VIEIRA DE MELO DA SILVA",26,"AAAAAAA-A"],["VITOR VIEIRA TEIXEIRA",24,"NNNNNN-NA"],["VITORIA DOS SANTOS ATANASIO",37,"AAAAAAA-A"],["WALACE ALVES FERREIRA",0,"AAAAAAA-A"],["WALDIR BRITO DE MESQUITA",25,"AAAANN--A"],["WALDIR RODRIGUES DE JESUS",0,"AAAAAAA-A"],["WALDYR PEREIRA SILVA",29,"AAAAAA-AA"],["WALESSON DANIEL LEITE SILVA",30,"AAAAAAA-A"],["WALLISON ROCHA JARDIM",8,"AAAAAAA-A"],["WALTER RAMOS DUARTE NETO",8,"AAAAAAA-A"],["WANDERLEY CHAVES DOS SANTOS",1,"AAAAAAA-A"],["WANDRYO LARANJEIRA DO ESPIRITO SANTO",19,"AAAAAAA-A"],["WANTUIL RESENDE DE MORAES",24,"NNNNNN--N"],["WARLEY DANIEL TEIXEIRA SANTOS",29,"AAAAAAA-A"],["WARLEY EDUARDO DE JESUS MENDES",31,"AAAAAA--A"],["WARLEY FERNANDES DE MELO",29,"AAAAAAA-A"],["WASHINGTON FERREIRA MARINHO",34,"AAAAAAA-A"],["WATHISON BARBOSA MATIAS",19,"NNNNNNN-A"],["WEDSON DE SANTANA SOARES",21,"AAAAAAA-A"],["WELINGTON DE JESUS DIAS",11,"NNNNNN--N"],["WELLINGTON BARBOSA",19,"AAAAAAA-A"],["WELLINGTON SANTOS PINHEIRO",31,"AAAAAA--A"],["WERISLLEYK NUNES DA SILVA",45,"AAAAAAA-A"],["WERLLON DE SOUZA COUTO",21,"AAAAAA-AA"],["WESLEY LEONARDO ALVES PEREIRA",27,"AAAAAAA-A"],["WEVERTTON PEREIRA OLIVEIRA",39,"AAAAAAA-A"],["WHENDELL DA CONCEIÇÃO PINHEIRO FILHO",19,"AAAAAA-A-"],["WILIAN PEREIRA RODRIGUES",7,"AAAAAAA-A"],["WILKER MATEUS LIMA EVANGELISTA",46,"AAAAAA--A"],["WILLER MOREIRA FERNANDES",2,"AAAAAA--A"],["WILLIAM DE JESUS SALES",40,"AAAAAA--A"],["WILLIAM ESTEVAM DA COSTA",26,"NNNNNN-NA"],["WILLIAM GABRIEL DOS SANTOS LEMOS",12,"AAAAAAA-A"],["WILLIAN DHONEY CRUZ DE ANDRADE",46,"AAAAAAA-A"],["WILSON ADRIANO DE FREITAS",28,"AAAAAA-AA"],["WILSON COSTA SANTOS",37,"AAAAAAA-A"],["WILSON CRISTOVAO RODRIGUES DE QUEIROZ",21,"AAAAAAA-A"],["WILSON DOS SANTOS OLIVEIRA MOURA",41,"ANNNNNN-A"],["WILSON FERNANDES COTA LEITE",1,"AAAAAA-AA"],["WILSON JOAO DE PAULA",12,"AAAAAAA-A"],["YAGO DE MORAES SANTANA",34,"AAAAAAA-A"],["YAN KLINIO DOS SANTOS FERNANDES DE SOUZA",10,"AAAAAA--A"],["YARA STHEFANI PEREIRA GONCALVES ARAUJO",27,"AAAAAAA-A"],["YELANGELA COROMOTO MARTINEZ LUGO",28,"AAAAAAA-A"],["YGOR FORTUNATO PIMENTA",11,"AAAAAA--A"],["YGOR RAMOS DE SOUZA",1,"AAAAAA--A"],["YHAN RHAGNER PEREIRA SIRIANO",45,"AAAAAAA-A"],["ZENILDO CARDOSO ALVES",46,"AAAAAA--A"]],"meta":{"linhas":8275,"aprov":7418,"pessoas":1065}};
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+let DATA = clone(BASE_ORIGINAL);
+
+const fmt  = n => Number(n).toLocaleString('pt-BR');
+const pctf = v => v === null ? '—' : (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + '%';
+const pct0 = v => v === null ? '—' : Math.round(v*100) + '%';
+const esc  = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const regLabel = r => r.replace('REGIONAL 1','Regional 1')
+  .replace('REGIONAL 2 (TIAGO CARDOSO)','Regional 2 · Tiago Cardoso')
+  .replace('REGIONAL 3 BRUNO VIANA','Regional 3 · Bruno Viana')
+  .replace('REGIONAL 4 (FABIO ARAUJO','Regional 4 · Fabio Araujo')
+  .replace('SEM REGIONAL (ADMINISTRATIVO/OUTROS)','Sem regional');
+const MINUS = new Set(['DE','DO','DA','DOS','DAS','E']);
+const filLabel = f => String(f).split(/\s+/).map((w,i)=>{
+  if(/^[IVX]+$/.test(w)) return w;
+  if(/^\d+$/.test(w)) return w;
+  if(i && MINUS.has(w)) return w.toLowerCase();
+  return w.charAt(0) + w.slice(1).toLowerCase();
+}).join(' ');
+const el = id => document.getElementById(id);
+
+/* estado */
+const S = { reg:null, fil:null, curso:null, page:'geral', sit:'na' };
+
+function scope(){
+  return DATA.funcionarios.filter(([,fi]) => {
+    if(S.reg !== null && DATA.filiais[fi][1] !== S.reg) return false;
+    if(S.fil !== null && fi !== S.fil) return false;
+    return true;
+  });
+}
+/* matrículas = registros existentes; '-' não conta como matrícula */
+function agg(rows, ci){
+  let ins=0, apr=0, nap=0, sem=0;
+  for(const [,,st] of rows){
+    if(ci === null){
+      for(const ch of st){ if(ch === '-') sem++; else { ins++; ch === 'A' ? apr++ : nap++; } }
+    } else {
+      const ch = st[ci];
+      if(ch === '-') sem++; else { ins++; ch === 'A' ? apr++ : nap++; }
+    }
+  }
+  return {ins, apr, nap, sem, idx: ins ? apr/ins : null, pessoas: rows.length};
+}
+const CI = () => S.curso === null ? null : DATA.cursos.indexOf(S.curso);
+function emDia(rows, ci){
+  return rows.filter(([,,st]) => ci === null ? ![...st].some(c => c === 'N') : st[ci] !== 'N').length;
+}
+
+/* ============================================================
+   Filtros
+   ============================================================ */
+function drawFilters(){
+  const pills = ['<button class="pill' + (S.reg === null ? ' on' : '') + '" data-r="all" type="button">Rede inteira</button>']
+    .concat(DATA.regionais.map((r,i) =>
+      `<button class="pill${S.reg===i?' on':''}" data-r="${i}" type="button">${esc(regLabel(r).toUpperCase())}</button>`));
+  el('regPills').innerHTML = pills.join('');
+
+  const fils = DATA.filiais.map((f,i) => ({i, nome: filLabel(f[0]), ri: f[1]}))
+    .filter(f => S.reg === null || f.ri === S.reg)
+    .sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR'));
+  el('selFil').innerHTML = '<option value="">Todas as filiais</option>' +
+    fils.map(f => `<option value="${f.i}"${S.fil===f.i?' selected':''}>${esc(f.nome)}</option>`).join('');
+
+  el('selCurso').innerHTML = '<option value="">Todos os cursos</option>' +
+    DATA.cursos.map((c,i) => `<option value="${esc(c)}"${S.curso===c?' selected':''}>${esc(DATA.cursosCurto[i])}</option>`).join('');
+}
+
+/* ============================================================
+   Páginas
+   ============================================================ */
+function pageGeral(){
+  const rows = scope(), ci = CI(), a = agg(rows, ci);
+  const fil100 = emDia(rows, ci);
+  const nFil = new Set(rows.map(([,fi]) => fi)).size;
+
+  const kpis = `
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="t">Andamento do escopo</div>
+      <div class="v">${pctf(a.idx)}</div>
+      <div class="s">${fmt(a.apr)} de ${fmt(a.ins)} matrículas concluídas</div>
+      <div class="meter"><i style="width:${(a.idx||0)*100}%"></i></div>
+    </div>
+    <div class="card kpi">
+      <div class="t">Colaboradores</div>
+      <div class="v">${fmt(rows.length)}</div>
+      <div class="s">${fmt(nFil)} ${nFil===1?'filial':'filiais'} no escopo</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">Treinamentos pendentes</div>
+      <div class="v">${fmt(a.nap)}</div>
+      <div class="s">${ci===null?'somando todos os cursos exigidos':'em '+esc(DATA.cursosCurto[ci])}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">Colaboradores 100% em dia</div>
+      <div class="v">${fmt(fil100)}</div>
+      <div class="s">${rows.length ? pctf(fil100/rows.length) : '—'} do efetivo do escopo</div>
+      <div class="meter"><i style="width:${rows.length ? fil100/rows.length*100 : 0}%"></i></div>
+    </div>
+  </div>`;
+
+  /* por filial */
+  const porFil = {};
+  rows.forEach(r => (porFil[r[1]] = porFil[r[1]] || []).push(r));
+  const listaFil = Object.keys(porFil).map(fi => {
+    const g = agg(porFil[fi], ci);
+    return {nome: filLabel(DATA.filiais[fi][0]), ...g};
+  }).sort((x,y) => (x.idx ?? 2) - (y.idx ?? 2) || x.nome.localeCompare(y.nome,'pt-BR'));
+
+  const porCur = DATA.cursos.map((c,i) => ({nome: DATA.cursosCurto[i], ...agg(rows, i)}));
+
+  const barra = (o, i) => `
+    <div class="row">
+      <div class="l"><div class="n">${i!==undefined?`<span class="rank">${i+1}.</span>`:''}${esc(o.nome)}</div>
+        <div class="c">${fmt(o.apr)}/${fmt(o.ins)}</div></div>
+      <div class="bar"><div class="track"><i style="width:${(o.idx||0)*100}%"></i></div>
+        <div class="p">${pct0(o.idx)}</div></div>
+    </div>`;
+
+  return kpis + `
+  <div class="cols">
+    <section class="card panel">
+      <h2>Conclusão por filial</h2>
+      <p class="sub">Percentual de matrículas concluídas em cada filial, da menor para a maior</p>
+      <div class="scrolly">${listaFil.length ? listaFil.map(o => barra(o)).join('') : '<p class="empty">Sem dados no escopo.</p>'}</div>
+    </section>
+    <section class="card panel">
+      <h2>Conclusão por curso</h2>
+      <p class="sub">Na sequência oficial dos treinamentos</p>
+      <div class="scrolly">${porCur.map((o,i) => barra(o,i)).join('')}</div>
+    </section>
+  </div>`;
+}
+
+function heat(v){
+  if(v === null) return 'background:#f4f6f9;color:#94a3b8';
+  const a = 0.10 + v*0.80;
+  return `background:rgba(26,106,212,${a.toFixed(2)});color:${v > 0.55 ? '#fff' : '#1e293b'}`;
+}
+function pageMatriz(){
+  const rows = scope();
+  if(!rows.length) return '<section class="card"><p class="empty">Sem dados no escopo.</p></section>';
+  const porFil = {};
+  rows.forEach(r => (porFil[r[1]] = porFil[r[1]] || []).push(r));
+  const fis = Object.keys(porFil).map(Number)
+    .map(fi => ({fi, tot: agg(porFil[fi], null), nome: filLabel(DATA.filiais[fi][0])}))
+    .sort((a,b) => (b.tot.idx ?? -1) - (a.tot.idx ?? -1) || a.nome.localeCompare(b.nome,'pt-BR'));
+
+  let body = '';
+  fis.forEach((o, n) => {
+    const g = DATA.cursos.map((c,i) => agg(porFil[o.fi], i));
+    body += `<tr><th><span class="rank">${n+1}.</span>${esc(o.nome)}</th>` +
+      g.map(x => `<td><span class="cellv" style="${heat(x.idx)}">${pct0(x.idx)}</span></td>`).join('') +
+      `<td><span class="cellv" style="${heat(o.tot.idx)};font-weight:700">${pct0(o.tot.idx)}</span></td></tr>`;
+  });
+  return `<section class="card panel">
+    <h2>Matriz curso × filial</h2>
+    <p class="sub">Percentual de matrículas concluídas, do posto com melhor geral para o pior. Quanto mais escuro, melhor.</p>
+    <div class="scroller fit"><table class="mtab">
+      <thead><tr><th>Filial</th>${DATA.cursosCurto.map(c => `<th>${esc(c)}</th>`).join('')}<th>Geral</th></tr></thead>
+      <tbody>${body}</tbody></table></div>
+  </section>`;
+}
+
+/* colaboradores com pendência, com os cursos de cada um */
+function pendData(){
+  const ci = CI(), out = [];
+  for(const [n, fi, st] of scope()){
+    const cursos = [];
+    for(let i = 0; i < st.length; i++){
+      if(ci !== null && i !== ci) continue;
+      const ch = st[i];
+      if(ch === 'A') continue;
+      const tipo = ch === '-' ? 'sr' : 'na';
+      if(S.sit !== 'todos' && tipo !== S.sit) continue;
+      cursos.push({i, tipo});
+    }
+    if(!cursos.length) continue;
+    out.push({n, fi, f: DATA.filiais[fi][0], r: DATA.filiais[fi][1], cursos});
+  }
+  return out.sort((a,b) => a.r - b.r ||
+    filLabel(a.f).localeCompare(filLabel(b.f),'pt-BR') || a.n.localeCompare(b.n,'pt-BR'));
+}
+function pagePend(){
+  const pend = pendData(), ci = CI();
+  const total = pend.reduce((s,p) => s + p.cursos.length, 0);
+  const porFil = {};
+  pend.forEach(p => porFil[p.f] = (porFil[p.f] || 0) + 1);
+
+  const seg = [['na','Todos que faltam']]
+    .map(([k,t]) => `<button class="btn${S.sit===k?' primary':''}" data-sit="${k}" type="button">${t}</button>`).join('');
+
+  let tb = '', lastF = '';
+  for(const p of pend){
+    if(p.f !== lastF){
+      tb += `<tr class="grp"><td colspan="3">${esc(regLabel(DATA.regionais[p.r]))} › ${esc(filLabel(p.f))}</td>
+        <td class="num">${porFil[p.f]}</td></tr>`;
+      lastF = p.f;
+    }
+    tb += `<tr><td>${esc(p.n)}</td><td>${esc(filLabel(p.f))}</td><td class="num">${p.cursos.length}</td>
+      <td>${p.cursos.map(c => `<span class="tag ${c.tipo}">${esc(DATA.cursosCurto[c.i])}</span>`).join('')}</td></tr>`;
+  }
+
+  return `
+  <div class="card toolbar">
+    <div class="seg">${seg}</div>
+    <button class="btn primary" id="btnDl" type="button">Baixar lista filtrada</button>
+  </div>
+  <section class="card panel">
+    <h2>Quem ainda não fez${ci!==null ? ' — ' + esc(DATA.cursosCurto[ci]) : ''}</h2>
+    <p class="sub">${fmt(pend.length)} colaboradores · ${fmt(total)} pendências · use o filtro de filial acima para ver uma empresa só</p>
+    ${pend.length ? `<div class="scroller"><table class="ptab">
+      <thead><tr><th>Colaborador</th><th>Filial</th><th>Pend.</th><th>Cursos pendentes</th></tr></thead>
+      <tbody>${tb}</tbody></table></div>
+      <p class="note">Mostra só quem está matriculado no curso e ainda não foi aprovado. Quem não tem matrícula no curso não aparece na lista.</p>`
+    : '<p class="empty">Ninguém pendente com os filtros atuais.</p>'}
+  </section>`;
+}
+
+function pageBase(){
+  return `
+  <section class="card up">
+    <h2 style="margin:0 0 4px;font-size:15px">Atualizar a base</h2>
+    <p class="sub" style="margin:0 0 16px;font-size:12.5px;color:var(--muted)">
+      Envie a planilha em <code>.xlsx</code> ou <code>.csv</code>. O cálculo é feito no seu navegador — nada é enviado para fora.</p>
+    <div class="drop" id="drop"><b>Arraste a planilha aqui</b><span>ou toque para escolher o arquivo</span></div>
+    <input type="file" id="file" accept=".xlsx,.csv,.txt" class="hide">
+    <p class="flab" style="margin:18px 0 6px">Colunas necessárias</p>
+    <ul>
+      <li><code>Participante</code> — nome do colaborador</li>
+      <li><code>Aprovação</code> — "Aprovado" ou "Não aprovado"</li>
+      <li><code>Empresa</code> — filial, como "Rede HG Posto Ferrari"</li>
+      <li><code>Curso</code> — nome do curso</li>
+    </ul>
+    <p class="note">A ordem das colunas não importa. Se o arquivo trouxer uma aba <b>Base de Regionais</b>,
+      o vínculo filial → regional é atualizado junto.</p>
+    <p class="note"><b>Ajustes fixos:</b> Maracanã 2 entra na Regional 4 · Eucaliptos entra na Regional 3 · Papa Leguas I = Papa Leguas 1 ·
+      Planalto = Planalto II · PQ Coqueiros = PQ dos Coqueiros · Colonial = Colonial 101 ·
+      as duas grafias de "Aperfeiçoe Frentista" contam como um curso só · o prefixo "Rede HG Posto" é ignorado ·
+      Matriz, Transportadora, Transportadora Turbo, Gurupi, Paracatu, Euclides da Cunha e Tecno Arla Matriz ficam fora do painel.</p>
+    <p style="margin-top:18px"><button class="btn" id="btnReset" type="button">Restaurar base original</button></p>
+  </section>`;
+}
+
+/* ============================================================
+   Render
+   ============================================================ */
+function render(){
+  drawFilters();
+  const rows = scope(), a = agg(rows, CI());
+  const nFil = new Set(rows.map(([,fi]) => fi)).size;
+  el('scopeName').textContent = S.fil !== null ? filLabel(DATA.filiais[S.fil][0])
+    : S.reg !== null ? regLabel(DATA.regionais[S.reg]) : 'Rede inteira';
+  el('scopeNums').textContent = `${fmt(nFil)} filiais · ${fmt(rows.length)} colaboradores · ${fmt(a.ins)} matrículas`;
+  [...el('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.p === S.page));
+  el('main').innerHTML = S.page === 'geral' ? pageGeral()
+    : S.page === 'matriz' ? pageMatriz()
+    : S.page === 'pend' ? pagePend() : pageBase();
+  if(S.page === 'base') wireBase();
+  if(S.page === 'pend') el('btnDl').onclick = downloadList;
+  el('srcname').textContent = `${FONTE} · ${fmt(DATA.meta.linhas)} registros`;
+}
+
+let toastT;
+function toast(msg){
+  const t = el('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(()=> t.classList.remove('on'), 4200);
+}
+
+/* eventos */
+el('regPills').onclick = e => {
+  const b = e.target.closest('[data-r]'); if(!b) return;
+  S.reg = b.dataset.r === 'all' ? null : +b.dataset.r;
+  S.fil = null; render();
+};
+el('selFil').onchange = e => { S.fil = e.target.value === '' ? null : +e.target.value; render(); };
+el('selCurso').onchange = e => { S.curso = e.target.value || null; render(); };
+el('tabs').onclick = e => { const b = e.target.closest('[data-p]'); if(b){ S.page = b.dataset.p; render(); } };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sit]');
+  if(b){ S.sit = b.dataset.sit; render(); }
+});
+
+/* exportação */
+function pendTabela(){
+  const cab = ['Regional','Empresa','Colaborador','Pendências','Cursos pendentes','Situação'];
+  const linhas = pendData().map(p => [
+    regLabel(DATA.regionais[p.r]), filLabel(p.f), p.n, p.cursos.length,
+    p.cursos.map(c => DATA.cursosCurto[c.i]).join(' | '),
+    p.cursos.map(c => c.tipo === 'na' ? 'Não aprovado' : 'Sem registro').join(' | ')
+  ]);
+  return {cab, linhas};
+}
+function downloadList(){
+  const {cab, linhas} = pendTabela();
+  if(!linhas.length) return toast('Não há pendências no filtro atual.');
+  const q = v => '"' + String(v).replace(/"/g,'""') + '"';
+  const csv = '\ufeff' + [cab, ...linhas].map(l => l.map(q).join(';')).join('\r\n');
+  const partes = ['pendentes'];
+  if(S.fil !== null) partes.push(filLabel(DATA.filiais[S.fil][0]));
+  else if(S.reg !== null) partes.push(regLabel(DATA.regionais[S.reg]));
+  if(CI() !== null) partes.push(DATA.cursosCurto[CI()]);
+  const nome = partes.join('-').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_') + '.csv';
+  const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+  toast(`${linhas.length} colaboradores baixados em CSV.`);
+}
+
+/* aba Atualizar base */
+function wireBase(){
+  const fileEl = el('file'), drop = el('drop');
+  drop.onclick = ()=> fileEl.click();
+  fileEl.onchange = ()=> { if(fileEl.files[0]) handleFile(fileEl.files[0]); fileEl.value = ''; };
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if(f) handleFile(f); });
+  el('btnReset').onclick = ()=>{
+    DATA = clone(BASE_ORIGINAL);
+    S.reg = S.fil = S.curso = null; FONTE = FONTE_ORIG;
+    render(); toast('Base original restaurada.');
+  };
+}
+
+const FONTE_ORIG = 'Base 18/12/2026';
+let FONTE = FONTE_ORIG;
+
+/* --- ZIP mínimo: lê as entradas de um .xlsx --- */
+async function unzip(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eo = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eo = i; break; }
+  }
+  if(eo < 0) throw new Error('Arquivo .xlsx inválido (não parece um pacote zip).');
+  let n = dv.getUint16(eo + 10, true), off = dv.getUint32(eo + 16, true);
+  const out = {};
+  for(let k = 0; k < n; k++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize  = dv.getUint32(off + 20, true);
+    const fnLen  = dv.getUint16(off + 28, true);
+    const exLen  = dv.getUint16(off + 30, true);
+    const cmLen  = dv.getUint16(off + 32, true);
+    const lho    = dv.getUint32(off + 42, true);
+    const name   = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + fnLen));
+    if(csize === 0xffffffff || lho === 0xffffffff) throw new Error('Planilha em formato ZIP64 — salve novamente pelo Excel como .xlsx comum.');
+    const lfn = dv.getUint16(lho + 26, true), lex = dv.getUint16(lho + 28, true);
+    const start = lho + 30 + lfn + lex;
+    const data = u8.subarray(start, start + csize);
+    out[name] = { method, data };
+    off += 46 + fnLen + exLen + cmLen;
+  }
+  return out;
+}
+async function inflate(entry){
+  if(entry.method === 0) return new TextDecoder().decode(entry.data);
+  if(typeof DecompressionStream === 'undefined')
+    throw new Error('Este navegador não consegue abrir .xlsx aqui. Salve a planilha como .csv e envie novamente.');
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([entry.data]).stream().pipeThrough(ds);
+  return await new Response(stream).text();
+}
+const COL = ref => { let n = 0; for(const ch of ref){ const c = ch.charCodeAt(0); if(c < 65 || c > 90) break; n = n*26 + (c-64); } return n-1; };
+
+async function readXlsx(buf){
+  const z = await unzip(buf);
+  const P = new DOMParser();
+  const wbXml = await inflate(z['xl/workbook.xml'] || (()=>{throw new Error('Planilha sem xl/workbook.xml.')})());
+  const relsXml = await inflate(z['xl/_rels/workbook.xml.rels']);
+  const wb = P.parseFromString(wbXml, 'application/xml');
+  const rels = P.parseFromString(relsXml, 'application/xml');
+  const relMap = {};
+  rels.querySelectorAll('Relationship').forEach(r => relMap[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/?xl\//,''));
+
+  let shared = [];
+  if(z['xl/sharedStrings.xml']){
+    const ss = P.parseFromString(await inflate(z['xl/sharedStrings.xml']), 'application/xml');
+    shared = [...ss.getElementsByTagName('si')].map(si =>
+      [...si.getElementsByTagName('t')].filter(t => t.parentNode.nodeName !== 'rPh').map(t => t.textContent).join(''));
+  }
+
+  const sheets = [];
+  for(const sh of wb.getElementsByTagName('sheet')){
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const path = 'xl/' + (relMap[rid] || '').replace(/^\//,'');
+    if(!z[path]) continue;
+    const doc = P.parseFromString(await inflate(z[path]), 'application/xml');
+    const rows = [];
+    for(const row of doc.getElementsByTagName('row')){
+      const arr = [];
+      for(const c of row.getElementsByTagName('c')){
+        const idx = COL(c.getAttribute('r') || '');
+        const t = c.getAttribute('t');
+        let v = '';
+        if(t === 'inlineStr'){ v = [...c.getElementsByTagName('t')].map(x=>x.textContent).join(''); }
+        else {
+          const vn = c.getElementsByTagName('v')[0];
+          if(vn) v = (t === 's') ? (shared[+vn.textContent] ?? '') : vn.textContent;
+        }
+        arr[idx >= 0 ? idx : arr.length] = v;
+      }
+      rows.push(arr);
+    }
+    sheets.push({ nome: sh.getAttribute('name') || '', rows });
+  }
+  if(!sheets.length) throw new Error('Não encontrei nenhuma aba com dados na planilha.');
+  return sheets;
+}
+function readCsv(txt){
+  txt = txt.replace(/^﻿/, '');
+  const sep = (txt.split('\n')[0].match(/;/g)||[]).length > (txt.split('\n')[0].match(/,/g)||[]).length ? ';' : ',';
+  const rows = []; let row = [], cell = '', q = false;
+  for(let i = 0; i < txt.length; i++){
+    const ch = txt[i];
+    if(q){ if(ch === '"'){ if(txt[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if(ch === '"') q = true;
+    else if(ch === sep){ row.push(cell); cell = ''; }
+    else if(ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if(ch !== '\r') cell += ch;
+  }
+  if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return [{ nome: 'CSV', rows }];
+}
+
+/* --- normalização e montagem do modelo --- */
+const norm = s => String(s ?? '').toUpperCase().trim()
+  .normalize('NFD').replace(/[̀-ͯ]/g,'')
+  .replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const normFil = s => norm(s).replace(/^REDE HG POSTO /,'').replace(/^REDE HG /,'').replace(/^POSTO /,'').trim();
+const ALIAS = { 'PAPA LEGUAS I':'PAPA LEGUAS 1', 'PLANALTO':'PLANALTO II', 'PQ COQUEIROS':'PQ DOS COQUEIROS', 'COLONIAL':'COLONIAL 101', 'ALAGOAS':'ALAGOAS 101' };
+const SEM_REG = 'SEM REGIONAL (ADMINISTRATIVO/OUTROS)';
+/* vinculos definidos manualmente - aplicados mesmo quando a planilha enviada nao os traz */
+const OVERRIDES = [ { fil:'GURUPI', nome:'GURUPI', reg:/^REGIONAL 4/ },
+                    { fil:'MARACANA 2', nome:'MARACANA 2', reg:/^REGIONAL 4/ },
+                    { fil:'EUCALIPTOS', nome:'EUCALIPTOS', reg:/^REGIONAL 3/ } ];
+/* grafias diferentes do mesmo curso na exportacao da plataforma */
+const CURSO_ALIAS = { 'APERFEICOE FRENTISTA CAIXA':'APERFEIÇOE FRENTISTA',
+                      'APERFEICOE FRENTISTACAIXA':'APERFEIÇOE FRENTISTA',
+                      'APERFEICOAMENTO FRENTISTA HG':'APERFEIÇOE FRENTISTA',
+                      'APERFEICOAMENTO FRENTISTA CAIXA':'APERFEIÇOE FRENTISTA',
+                      'CODIGO DE ETICA E CONDUTA':'CODIGO DE ETICA',
+                      'EPI EQUIPAMENTO DE PROTECAO INDIVIDUAL':'EPI',
+                      'GESTAO AUDITORIA':'GESTAO AUDITORIA',
+                      'APERFEICOAMENTO FRENTISTA':'APERFEIÇOE FRENTISTA',
+                      'APERFEICOAMENTO GESTAO AUDITORIA':'GESTAO AUDITORIA',
+                      'APERFEICOAMENTO GESTAO ADUITORIA':'GESTAO AUDITORIA',
+                      'NR 20':'NR 20 INTERMEDIARIO',
+                      'NR 20 INTERMEDIARIO':'NR 20 INTERMEDIARIO',
+                      'CODIGO DE ETICA E CONDUTA REDE HG':'CODIGO DE ETICA',
+                      'SEGURANCA DO TRABALHO E MEIO AMBIENTE':'SEGURANÇA DO TRABALHO',
+                      'CODIGO DE ETICA':'CODIGO DE ETICA' };
+/* empresas que ficam fora do painel (para incluir uma delas, basta apagar o nome desta lista) */
+const FORA = new Set(['MATRIZ','TRANSPORTADORA','TRANSPORTADORA TURBO','GURUPI','PARACATU',
+                      'EUCLIDES DA CUNHA','TECNO ARLA MATRIZ']);
+
+function findCols(header){
+  const H = header.map(norm);
+  const at = (...alts) => { for(const a of alts){ const i = H.findIndex(h => h === a || h.startsWith(a)); if(i >= 0) return i; } return -1; };
+  return {
+    p: at('PARTICIPANTE','FUNCIONARIO','NOME','COLABORADOR'),
+    a: at('APROVACAO','SITUACAO APROVACAO','STATUS','RESULTADO'),
+    e: at('EMPRESA','FILIAL','UNIDADE','POSTO'),
+    c: at('CURSO','TREINAMENTO')
+  };
+}
+function build(sheets){
+  /* mapa filial → regional: da aba de regionais, se vier; senão mantém o atual */
+  let map = null, regNames = null;
+  const shReg = sheets.find(s => /REGIONA/.test(norm(s.nome)));
+  if(shReg && shReg.rows.length > 1){
+    const cols = (shReg.rows[0] || []).map(x => String(x ?? '').trim()).filter(Boolean);
+    if(cols.length){
+      map = {}; regNames = cols.slice();
+      for(let r = 1; r < shReg.rows.length; r++){
+        cols.forEach((cn, ci)=>{
+          const v = (shReg.rows[r] || [])[ci];
+          if(v && String(v).trim()) map[normFil(v)] = { reg: cn, nome: String(v).trim() };
+        });
+      }
+    }
+  }
+  if(!map){
+    map = {}; regNames = DATA.regionais.filter(r => r !== SEM_REG);
+    DATA.filiais.forEach(([f, ri]) => { if(DATA.regionais[ri] !== SEM_REG) map[normFil(f)] = { reg: DATA.regionais[ri], nome: f }; });
+  }
+  /* aplica os vinculos manuais por cima do mapa da planilha */
+  for(const ov of OVERRIDES){
+    const alvo = regNames.find(r => ov.reg.test(norm(r)));
+    if(alvo) map[ov.fil] = { reg: alvo, nome: ov.nome };
+  }
+
+  /* aba de dados: a que tiver as 4 colunas */
+  let dados = null, C = null;
+  for(const s of sheets){
+    if(s === shReg || !s.rows.length) continue;
+    for(let h = 0; h < Math.min(5, s.rows.length); h++){
+      const c = findCols(s.rows[h] || []);
+      if(c.p >= 0 && c.a >= 0 && c.e >= 0 && c.c >= 0){ dados = { rows: s.rows.slice(h+1), nome: s.nome }; C = c; break; }
+    }
+    if(dados) break;
+  }
+  if(!dados) throw new Error('Não achei as colunas Participante, Aprovação, Empresa e Curso na planilha.');
+
+  const regs = [...regNames, SEM_REG];
+  const filInfo = new Map();   /* filialNome -> regIdx */
+  const cursos = [];
+  const pessoas = new Map();   /* nome -> {fil, st:Map(curso->A/N)} */
+  let linhas = 0, aprov = 0;
+
+  for(const r of dados.rows){
+    const nome = String(r[C.p] ?? '').trim();
+    let curso = String(r[C.c] ?? '').trim();
+    curso = CURSO_ALIAS[norm(curso)] || CURSO_ALIAS[norm(curso).replace(/ 2026$/,'')] || curso;
+    const emp = String(r[C.e] ?? '').trim();
+    if(!nome || !curso || !emp) continue;
+    let k = normFil(emp); k = ALIAS[k] || k;
+    if(FORA.has(k)) continue;
+    linhas++;
+    const hit = map[k];
+    const fil = hit ? hit.nome : k;
+    const ri = hit ? regs.indexOf(hit.reg) : regs.length - 1;
+    if(!filInfo.has(fil)) filInfo.set(fil, ri < 0 ? regs.length - 1 : ri);
+    if(!cursos.includes(curso)) cursos.push(curso);
+    const ok = norm(r[C.a]) === 'APROVADO';
+    if(ok) aprov++;
+    if(!pessoas.has(nome)) pessoas.set(nome, { fil, st:{} });
+    /* mesmo curso em duas listas (ex.: Frentista e Frentista Caixa): aprovado em qualquer uma = concluido */
+    if(pessoas.get(nome).st[curso] !== 'A') pessoas.get(nome).st[curso] = ok ? 'A' : 'N';
+  }
+  if(!linhas) throw new Error('A planilha foi lida, mas não tinha nenhuma linha de dados válida.');
+
+  /* ordem dos cursos: mantém a ordem atual para os que já existem, novos vão para o fim */
+  const ordem = DATA.cursos.filter(c => cursos.includes(c)).concat(cursos.filter(c => !DATA.cursos.includes(c)));
+  const curto = ordem.map(c => { const i = DATA.cursos.indexOf(c); return i >= 0 ? DATA.cursosCurto[i] : c; });
+
+  const filiais = [...filInfo.entries()]
+    .sort((a,b) => a[1] - b[1] || a[0].localeCompare(b[0],'pt-BR'))
+    .map(([f, ri]) => [f, ri]);
+  const fidx = new Map(filiais.map((f,i) => [f[0], i]));
+
+  const funcionarios = [...pessoas.entries()]
+    .sort((a,b) => a[0].localeCompare(b[0],'pt-BR'))
+    .map(([n, v]) => [n, fidx.get(v.fil), ordem.map(c => v.st[c] || '-').join('')]);
+
+  return { cursos: ordem, cursosCurto: curto, regionais: regs, filiais, funcionarios,
+           meta:{ linhas, aprov, pessoas: funcionarios.length } };
+}
+
+async function handleFile(file){
+  try{
+    toast('Lendo ' + file.name + '…');
+    const sheets = /\.csv$|\.txt$/i.test(file.name)
+      ? readCsv(await file.text())
+      : await readXlsx(await file.arrayBuffer());
+    const novo = build(sheets);
+    DATA = novo;
+    S.reg = S.fil = null;
+    if(S.curso && !DATA.cursos.includes(S.curso)) S.curso = null;
+    FONTE = file.name;
+    S.page = 'geral';
+    render();
+    toast(`Base atualizada: ${fmt(novo.meta.linhas)} registros, ${fmt(novo.filiais.length)} filiais, ${novo.cursos.length} cursos.`);
+  } catch(err){
+    console.error(err);
+    toast('Não consegui ler o arquivo. ' + (err.message || ''));
+  }
+}
+
+render();
+</script>
+</body>
+</html>
